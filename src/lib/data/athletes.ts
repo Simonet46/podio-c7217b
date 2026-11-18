@@ -19,7 +19,7 @@ export async function getAthleteUpdates(slug: string): Promise<AthleteUpdate[]> 
   const supabase = await getSupabase();
   if (!supabase) return [];
   const { data: athlete } = await supabase
-    .from("athletes")
+    .from("public_athletes")
     .select("id")
     .eq("slug", slug)
     .maybeSingle();
@@ -66,10 +66,12 @@ async function allAthletesRaw(): Promise<Athlete[]> {
   if (isSupabaseConfigured) {
     const supabase = await getSupabase();
     if (supabase) {
+      // La vista trae solo los atletas publicados y solo las columnas públicas:
+      // la tabla `athletes` tiene DNI, email y datos de cobro, y con la clave
+      // pública ya no se puede leer.
       const { data, error } = await supabase
-        .from("athletes")
+        .from("public_athletes")
         .select("*")
-        .eq("verified", true)
         .order("created_at", { ascending: true });
       if (!error && data) {
         const net = await netRaisedByAthlete(supabase);
