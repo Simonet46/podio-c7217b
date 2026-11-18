@@ -365,6 +365,9 @@ const NAV_SEC: { label: Section; icon: string }[] = [
   { label: "Empresas", icon: "▣" },
   { label: "Ajustes", icon: "⚙" },
 ];
+/** Debajo de este ancho el admin se arma para el celular (ver ResponsiveCSS). */
+const MOBILE_MQ = "(max-width: 767px)";
+
 const PAGE_META: Record<Section, { t: string; s: string }> = {
   Resumen: { t: "Resumen general", s: "Lo que pasó esta semana" },
   Dashboard: { t: "Dashboard", s: "Cómo está funcionando la plataforma: aportes, atletas, proyectos y visitas." },
@@ -389,6 +392,7 @@ export function BackofficeApp() {
   const [userEmail, setUserEmail] = useState("");
 
   const [active, setActive] = useState<Section>("Resumen");
+  const [navOpen, setNavOpen] = useState(false);
   const [filter, setFilter] = useState<StatusFilter>("pending");
   const [allApps, setAllApps] = useState<Application[]>([]);
   const [teamApps, setTeamApps] = useState<TeamApp[]>([]);
@@ -1062,8 +1066,49 @@ export function BackofficeApp() {
   // ── phase === "ready": dashboard ────────────────────────────────────────
   const meta = PAGE_META[active];
 
+  // En el celular el menú es un cajón que se abre con ☰. Al elegir una
+  // pantalla se cierra solo y la página vuelve arriba.
+  const go = (s: Section) => {
+    setActive(s);
+    setNavOpen(false);
+    if (window.matchMedia(MOBILE_MQ).matches) window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  // Semáforo del último deploy. Clickeable: abre el run en GitHub. Va en la
+  // barra de arriba en la compu y debajo del título en el celular.
+  const deployChip = deploy && (
+    <a
+      href={deploy.html_url}
+      target="_blank"
+      rel="noreferrer"
+      title={
+        deploy.status !== "completed"
+          ? "El sitio se está reconstruyendo ahora"
+          : deploy.conclusion === "success"
+            ? "Última publicación del sitio: salió bien"
+            : "La última publicación FALLÓ: el sitio quedó en la versión anterior. Tocá para ver el error y volvé a publicar."
+      }
+      className="bo-chip-deploy whitespace-nowrap rounded-full px-3 py-[6px] font-display text-[11px] font-600 uppercase tracking-[.05em]"
+      style={
+        deploy.status !== "completed"
+          ? { background: "rgba(201,162,39,.16)", color: C.gold, border: "1px solid rgba(201,162,39,.4)", textDecoration: "none" }
+          : deploy.conclusion === "success"
+            ? { background: "rgba(34,197,94,.12)", color: C.greenBright, border: "1px solid rgba(34,197,94,.35)", textDecoration: "none" }
+            : { background: "rgba(223,0,36,.14)", color: C.redBright, border: "1px solid rgba(223,0,36,.45)", textDecoration: "none" }
+      }
+    >
+      {deploy.status !== "completed"
+        ? "⏳ Publicando…"
+        : deploy.conclusion === "success"
+          ? `✓ Web al día · ${haceCuanto(deploy.updated_at)}`
+          : `✗ Falló el deploy · ${haceCuanto(deploy.updated_at)}`}
+    </a>
+  );
+
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: C.bg, color: "#fff", fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
+    <div className={`bo-root${navOpen ? " bo-nav-open" : ""}`} style={{ display: "flex", minHeight: "100vh", background: C.bg, color: "#fff", fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
+      <ResponsiveCSS />
+      {navOpen && <div className="bo-scrim" onClick={() => setNavOpen(false)} />}
       {/* ===== SIDEBAR ===== */}
       <aside
         style={{
@@ -1077,14 +1122,17 @@ export function BackofficeApp() {
           top: 0,
           height: "100vh",
         }}
-        className="hidden md:flex"
+        className="bo-side"
       >
-        <div style={{ padding: "22px 24px 18px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
-          <div className="flex items-end gap-px">
-            <span className="font-display text-[26px] font-700 uppercase leading-none tracking-[.04em] text-white">GRANIT</span>
-            <span className="font-display text-[26px] font-700 uppercase leading-none tracking-[.04em]" style={{ color: C.gold }}>O</span>
+        <div className="flex items-start justify-between" style={{ padding: "22px 24px 18px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+          <div>
+            <div className="flex items-end gap-px">
+              <span className="font-display text-[26px] font-700 uppercase leading-none tracking-[.04em] text-white">GRANIT</span>
+              <span className="font-display text-[26px] font-700 uppercase leading-none tracking-[.04em]" style={{ color: C.gold }}>O</span>
+            </div>
+            <div className="mt-1.5 font-display text-[10px] uppercase tracking-[.28em]" style={{ color: C.txtFaint }}>Backoffice</div>
           </div>
-          <div className="mt-1.5 font-display text-[10px] uppercase tracking-[.28em]" style={{ color: C.txtFaint }}>Backoffice</div>
+          <button onClick={() => setNavOpen(false)} aria-label="Cerrar menú" className="bo-mob-only -mr-2 -mt-1 flex h-10 w-10 items-center justify-center text-[20px]" style={{ color: C.txtDim }}>✕</button>
         </div>
 
         <nav className="bo-scroll" style={{ flex: 1, overflowY: "auto", padding: 14 }}>
@@ -1095,11 +1143,11 @@ export function BackofficeApp() {
               n.label === "Cambios" && profileChanges.filter((c) => c.status === "pending").length ? String(profileChanges.filter((c) => c.status === "pending").length) :
               n.label === "Novedades" && athleteUpdates.filter((u) => u.status === "pending").length ? String(athleteUpdates.filter((u) => u.status === "pending").length) :
               null
-            } onClick={() => setActive(n.label)} />
+            } onClick={() => go(n.label)} />
           ))}
           <div className="px-3 pb-1.5 pt-4 font-display text-[10px] font-600 uppercase tracking-[.16em]" style={{ color: "rgba(255,255,255,.32)" }}>Plataforma</div>
           {NAV_SEC.map((n) => (
-            <NavItem key={n.label} item={n} active={active === n.label} badge={null} onClick={() => setActive(n.label)} />
+            <NavItem key={n.label} item={n} active={active === n.label} badge={null} onClick={() => go(n.label)} />
           ))}
         </nav>
 
@@ -1121,9 +1169,10 @@ export function BackofficeApp() {
       </aside>
 
       {/* ===== MAIN ===== */}
-      <main className="bo-scroll" style={{ flex: 1, minWidth: 0, height: "100vh", overflowY: "auto" }}>
+      <main className="bo-main bo-scroll" style={{ flex: 1, minWidth: 0, height: "100vh", overflowY: "auto" }}>
         {/* topbar */}
         <header
+          className="bo-top"
           style={{
             position: "sticky",
             top: 0,
@@ -1139,54 +1188,39 @@ export function BackofficeApp() {
             borderBottom: `1px solid ${C.border}`,
           }}
         >
-          <div>
-            <div className="font-display text-[26px] font-600 leading-none tracking-[.01em]">{meta.t}</div>
-            <div className="mt-0.5 text-[13px]" style={{ color: C.txtDim }}>{meta.s}</div>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-[13px] lg:inline" style={{ color: C.txtDim }}>{userEmail}</span>
-            {deploy && (
-              // Semáforo del último deploy. Clickeable: abre el run en GitHub.
-              <a
-                href={deploy.html_url}
-                target="_blank"
-                rel="noreferrer"
-                title={
-                  deploy.status !== "completed"
-                    ? "El sitio se está reconstruyendo ahora"
-                    : deploy.conclusion === "success"
-                      ? "Última publicación del sitio: salió bien"
-                      : "La última publicación FALLÓ: el sitio quedó en la versión anterior. Tocá para ver el error y volvé a publicar."
-                }
-                className="rounded-full px-3 py-[6px] font-display text-[11px] font-600 uppercase tracking-[.05em]"
-                style={
-                  deploy.status !== "completed"
-                    ? { background: "rgba(201,162,39,.16)", color: C.gold, border: "1px solid rgba(201,162,39,.4)", textDecoration: "none" }
-                    : deploy.conclusion === "success"
-                      ? { background: "rgba(34,197,94,.12)", color: C.greenBright, border: "1px solid rgba(34,197,94,.35)", textDecoration: "none" }
-                      : { background: "rgba(223,0,36,.14)", color: C.redBright, border: "1px solid rgba(223,0,36,.45)", textDecoration: "none" }
-                }
-              >
-                {deploy.status !== "completed"
-                  ? "⏳ Publicando…"
-                  : deploy.conclusion === "success"
-                    ? `✓ Web al día · ${haceCuanto(deploy.updated_at)}`
-                    : `✗ Falló el deploy · ${haceCuanto(deploy.updated_at)}`}
-              </a>
+          <button
+            onClick={() => setNavOpen(true)}
+            aria-label="Abrir menú"
+            className="bo-mob-only relative -ml-1 flex h-11 w-11 flex-none items-center justify-center rounded-[10px] text-[22px]"
+            style={{ border: `1px solid ${C.border}`, color: "#fff" }}
+          >
+            ☰
+            {/* Aviso de que hay algo para revisar en otra pantalla. */}
+            {counts.pending + profileChanges.filter((c) => c.status === "pending").length + athleteUpdates.filter((u) => u.status === "pending").length > 0 && (
+              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full" style={{ background: C.red, border: `2px solid ${C.bg}` }} />
             )}
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="bo-top-t truncate font-display text-[26px] font-600 leading-none tracking-[.01em]">{meta.t}</div>
+            <div className="bo-top-s mt-0.5 text-[13px]" style={{ color: C.txtDim }}>{meta.s}</div>
+            {deployChip && <div className="bo-mob-only mt-1.5 flex">{deployChip}</div>}
+          </div>
+          <div className="flex flex-none items-center gap-3">
+            <span className="hidden text-[13px] lg:inline" style={{ color: C.txtDim }}>{userEmail}</span>
+            {deployChip && <span className="bo-desk-only">{deployChip}</span>}
             <button
               onClick={handlePublish}
               disabled={publishing}
               title="Reconstruye el sitio público con los cambios aprobados"
-              className="rounded-[10px] px-4 py-2.5 font-display text-[13px] font-600 uppercase tracking-[.04em] transition-transform hover:scale-[1.03] disabled:opacity-60"
+              className="bo-publish whitespace-nowrap rounded-[10px] px-4 py-2.5 font-display text-[13px] font-600 uppercase tracking-[.04em] transition-transform hover:scale-[1.03] disabled:opacity-60"
               style={{ background: C.gold, color: C.ink }}
             >
-              {publishing ? "Publicando…" : "🚀 Publicar ahora"}
+              {publishing ? "Publicando…" : <><span className="bo-desk-only">🚀 Publicar ahora</span><span className="bo-mob-only">🚀 Publicar</span></>}
             </button>
           </div>
         </header>
 
-        <div style={{ padding: "28px 36px 48px" }}>
+        <div className="bo-content" style={{ padding: "28px 36px 48px" }}>
           {toast && (
             <div
               className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
@@ -1245,6 +1279,7 @@ export function BackofficeApp() {
               apps={apps}
               loading={loadingList}
               selected={selectedApp}
+              picked={!!selectedAppId && selectedApp?.id === selectedAppId}
               onSelect={(id) => setSelectedAppId(id)}
               onApprove={(app) => setDraft(buildDraft(app))}
               onReject={handleReject}
@@ -1403,11 +1438,11 @@ export function BackofficeApp() {
       {infoModal && (
         <div
           onClick={() => setInfoModal(null)}
-          style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(4,10,18,.78)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
+          className="bo-dlg-wrap" style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(4,10,18,.78)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ width: "100%", maxWidth: 520, background: C.surface, border: "1px solid rgba(255,255,255,.1)", borderRadius: 20, padding: 28, boxShadow: "0 30px 90px rgba(0,0,0,.65)" }}
+            className="bo-dlg" style={{ width: "100%", maxWidth: 520, background: C.surface, border: "1px solid rgba(255,255,255,.1)", borderRadius: 20, padding: 28, boxShadow: "0 30px 90px rgba(0,0,0,.65)" }}
           >
             <div className="mb-1 font-display text-[11px] uppercase tracking-[.14em]" style={{ color: C.gold }}>
               {infoModal.kind === "application"
@@ -1496,7 +1531,7 @@ function NavItem({
   return (
     <div
       onClick={onClick}
-      className="mb-0.5 flex cursor-pointer items-center justify-between rounded-[10px] px-3 py-2.5 text-sm font-500 transition-colors"
+      className="bo-nav-item mb-0.5 flex cursor-pointer items-center justify-between rounded-[10px] px-3 py-2.5 text-sm font-500 transition-colors"
       style={
         active
           ? { background: "rgba(201,162,39,.14)", color: "#fff", boxShadow: "inset 2px 0 0 #C9A227" }
@@ -1539,12 +1574,12 @@ function ResumenSection({
     <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16, marginBottom: 26 }} className="bo-kpis">
         {kpis.map((k) => (
-          <div key={k.label} style={{ background: C.surface, border: `1px solid ${C.border}`, borderTop: `3px solid ${k.color}`, borderRadius: 14, padding: "20px 22px" }}>
+          <div key={k.label} className="bo-kpi" style={{ background: C.surface, border: `1px solid ${C.border}`, borderTop: `3px solid ${k.color}`, borderRadius: 14, padding: "20px 22px" }}>
             <div className="mb-3.5 flex items-center justify-between">
               <span className="text-[12px] font-600 uppercase tracking-[.04em]" style={{ color: C.txtDim }}>{k.label}</span>
               <span className="text-[18px]">{k.icon}</span>
             </div>
-            <div className="font-display text-[34px] font-700 leading-none">{k.value}</div>
+            <div className="bo-kpi-v font-display text-[34px] font-700 leading-none">{k.value}</div>
             <div className="mt-2 flex items-center gap-1.5">
               <span className="text-[12px] font-600" style={{ color: k.deltaColor }}>{k.delta}</span>
               <span className="text-[12px]" style={{ color: C.txtFaint }}>{k.sub}</span>
@@ -1556,17 +1591,17 @@ function ResumenSection({
       <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 18, alignItems: "start" }} className="bo-grid">
         {/* postulaciones por revisar (real) */}
         <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-          <div className="flex items-center justify-between px-[22px] pb-4 pt-5" style={{ borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+          <div className="bo-pad flex flex-wrap items-center justify-between gap-2 px-[22px] pb-4 pt-5" style={{ borderBottom: `1px solid rgba(255,255,255,.06)` }}>
             <div className="flex items-center gap-2.5">
               <h2 className="m-0 font-display text-[19px] font-600">Postulaciones por revisar</h2>
               <span className="rounded-full px-2.5 py-0.5 font-display text-[12px] font-600" style={{ background: "rgba(201,162,39,.16)", color: C.gold }}>
-                {pendingCount} pendientes
+                {pendingCount}<span className="bo-desk-only"> pendientes</span>
               </span>
             </div>
             <span onClick={onReview} className="cursor-pointer text-[13px] font-600" style={{ color: C.gold }}>Ver todas →</span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "2.2fr 1.3fr 1fr 1.2fr", gap: 12, padding: "11px 22px", borderBottom: `1px solid rgba(255,255,255,.05)` }}>
+          <div className="bo-th" style={{ display: "grid", gridTemplateColumns: "2.2fr 1.3fr 1fr 1.2fr", gap: 12, padding: "11px 22px", borderBottom: `1px solid rgba(255,255,255,.05)` }}>
             {["Atleta", "Deporte", "Hace", "Acción"].map((h, i) => (
               <span key={h} className="text-[11px] font-600 uppercase tracking-[.06em]" style={{ color: C.txtFaint, textAlign: i === 3 ? "right" : "left" }}>{h}</span>
             ))}
@@ -1574,7 +1609,7 @@ function ResumenSection({
 
           {apps.length === 0 && <div className="px-[22px] py-10 text-center text-[13px]" style={{ color: C.txtDim }}>No hay postulaciones pendientes 🎉</div>}
           {apps.map((a) => (
-            <div key={a.id} style={{ display: "grid", gridTemplateColumns: "2.2fr 1.3fr 1fr 1.2fr", gap: 12, alignItems: "center", padding: "14px 22px", borderBottom: `1px solid ${C.borderSoft}` }}>
+            <div key={a.id} className="bo-tr" style={{ display: "grid", gridTemplateColumns: "2.2fr 1.3fr 1fr 1.2fr", gap: 12, alignItems: "center", padding: "14px 22px", borderBottom: `1px solid ${C.borderSoft}` }}>
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={a.full_name} color={sportColorByLabel(a.sport)} solid />
                 <div className="min-w-0">
@@ -1584,9 +1619,9 @@ function ResumenSection({
               </div>
               <div><SportPill label={a.sport} /></div>
               <div className="text-[13px]" style={{ color: C.txtDim }}>{timeAgo(a.created_at)}</div>
-              <div className="flex justify-end gap-1.5">
-                <button onClick={() => onApprove(a)} className="h-8 w-8 rounded-lg text-[13px]" style={{ border: `1px solid rgba(34,197,94,.4)`, background: "rgba(34,197,94,.1)", color: C.greenBright }} title="Aprobar">✓</button>
-                <button onClick={onReview} className="h-8 w-8 rounded-lg text-[13px]" style={{ border: "1px solid rgba(255,255,255,.12)", background: "transparent", color: "rgba(255,255,255,.6)" }} title="Ver">↗</button>
+              <div className="bo-end flex justify-end gap-1.5">
+                <button onClick={() => onApprove(a)} className="bo-ib h-8 w-8 rounded-lg text-[13px]" style={{ border: `1px solid rgba(34,197,94,.4)`, background: "rgba(34,197,94,.1)", color: C.greenBright }} title="Aprobar">✓</button>
+                <button onClick={onReview} className="bo-ib h-8 w-8 rounded-lg text-[13px]" style={{ border: "1px solid rgba(255,255,255,.12)", background: "transparent", color: "rgba(255,255,255,.6)" }} title="Ver">↗</button>
               </div>
             </div>
           ))}
@@ -1631,7 +1666,6 @@ function ResumenSection({
           </section>
         </div>
       </div>
-      <ResponsiveCSS />
     </>
   );
 }
@@ -1644,6 +1678,7 @@ function PostulacionesSection({
   apps,
   loading,
   selected,
+  picked,
   onSelect,
   onApprove,
   onReject,
@@ -1663,7 +1698,10 @@ function PostulacionesSection({
   apps: Application[];
   loading: boolean;
   selected: Application | null;
-  onSelect: (id: string) => void;
+  /** Si la eligieron a mano (en la compu se abre sola la primera; en el
+   *  celular el detalle aparece solo cuando tocan una). */
+  picked: boolean;
+  onSelect: (id: string | null) => void;
   onApprove: (app: Application) => void;
   onReject: (app: Application) => void;
   onMoreInfo: (app: Application) => void;
@@ -1704,9 +1742,10 @@ function PostulacionesSection({
         })}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 18, alignItems: "start" }} className="bo-grid">
+      {/* En el celular se ve la lista o el detalle, nunca los dos (bo-md). */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 18, alignItems: "start" }} className={`bo-grid bo-md${picked ? " bo-has-sel" : ""}`}>
         {/* lista */}
-        <div className="flex flex-col gap-2.5">
+        <div className="bo-md-list flex flex-col gap-2.5">
           {loading && <p style={{ color: C.txtDim }}>Cargando…</p>}
           {!loading && apps.length === 0 && (
             <div className="rounded-[13px] px-6 py-12 text-center text-[13px]" style={{ border: `1px dashed ${C.border}`, color: C.txtDim }}>
@@ -1718,7 +1757,10 @@ function PostulacionesSection({
             return (
               <div
                 key={a.id}
-                onClick={() => onSelect(a.id)}
+                onClick={() => {
+                  onSelect(a.id);
+                  if (window.matchMedia(MOBILE_MQ).matches) window.scrollTo({ top: 0, behavior: "instant" });
+                }}
                 style={{ background: sel ? "#12283f" : C.surface, border: `1px solid ${sel ? C.gold : C.border}`, borderRadius: 13, padding: "15px 16px", cursor: "pointer", transition: "all .15s" }}
               >
                 <div className="flex items-center gap-3">
@@ -1742,9 +1784,16 @@ function PostulacionesSection({
 
         {/* detalle */}
         {selected ? (
-          <section style={{ position: "sticky", top: 96, background: C.surface, border: "1px solid rgba(255,255,255,.08)", borderRadius: 16, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,.4)" }}>
+          <section className="bo-md-detail" style={{ position: "sticky", top: 96, background: C.surface, border: "1px solid rgba(255,255,255,.08)", borderRadius: 16, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,.4)" }}>
+            <button
+              onClick={() => onSelect(null)}
+              className="bo-mob-only flex w-full items-center gap-2 px-4 py-3.5 text-left text-[14px] font-600"
+              style={{ color: C.gold, borderBottom: `1px solid ${C.border}` }}
+            >
+              ← Volver a la lista
+            </button>
             <div style={{ height: 104, background: `linear-gradient(135deg,${sportColorByLabel(selected.sport)},#0a1828)` }} />
-            <div style={{ padding: "0 26px 26px", marginTop: -44 }}>
+            <div className="bo-detail-pad" style={{ padding: "0 26px 26px", marginTop: -44 }}>
               <div className="mb-[18px] flex items-end justify-between">
                 <div
                   className="flex h-[88px] w-[88px] items-center justify-center rounded-full font-display text-[26px] font-700"
@@ -1888,14 +1937,14 @@ function PostulacionesSection({
             </div>
           </section>
         ) : (
-          <div className="rounded-[13px] px-6 py-12 text-center text-[13px]" style={{ border: `1px dashed ${C.border}`, color: C.txtDim }}>
+          <div className="bo-md-detail rounded-[13px] px-6 py-12 text-center text-[13px]" style={{ border: `1px dashed ${C.border}`, color: C.txtDim }}>
             Elegí una postulación de la lista para ver el detalle.
           </div>
         )}
       </div>
 
       {/* ── Equipos postulados (pendientes) ── */}
-      <div className="mt-9">
+      <div className={`mt-9${picked ? " bo-desk-only" : ""}`}>
         <div className="mb-3 flex items-center gap-2.5">
           <h2 className="m-0 font-display text-[19px] font-600">Equipos postulados</h2>
           <span className="rounded-full px-2.5 py-0.5 font-display text-[12px] font-600" style={{ background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.65)" }}>
@@ -1908,25 +1957,25 @@ function PostulacionesSection({
           </div>
         ) : (
           <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1.3fr 1.2fr 1.4fr", gap: 12, padding: "13px 22px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+            <div className="bo-th" style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1.3fr 1.2fr 1.4fr", gap: 12, padding: "13px 22px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
               {["Equipo", "Deporte", "Competencia", "Campaña", "Acciones"].map((h, i) => (
                 <span key={h} className="text-[11px] font-600 uppercase tracking-[.06em]" style={{ color: C.txtFaint, textAlign: i === 4 ? "right" : "left" }}>{h}</span>
               ))}
             </div>
             {pendingTeams.map((t) => (
-              <div key={t.id} style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1.3fr 1.2fr 1.4fr", gap: 12, alignItems: "center", padding: "14px 22px", borderBottom: `1px solid ${C.borderSoft}` }}>
+              <div key={t.id} className="bo-tr" style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1.3fr 1.2fr 1.4fr", gap: 12, alignItems: "center", padding: "14px 22px", borderBottom: `1px solid ${C.borderSoft}` }}>
                 <div className="min-w-0">
                   <div className="truncate text-[14px] font-600">{t.team_name}</div>
                   <div className="text-[11px]" style={{ color: C.txtFaint }}>{timeAgo(t.created_at)} · {t.email}</div>
                 </div>
                 <div><SportPill label={t.sport} /></div>
-                <div className="truncate text-[13px]" style={{ color: "rgba(255,255,255,.7)" }}>{t.competition ?? "—"}</div>
-                <div className="text-[12px]" style={{ color: C.txtDim }}>
+                <div data-l="Competencia" className="bo-cell truncate text-[13px]" style={{ color: "rgba(255,255,255,.7)" }}>{t.competition ?? "—"}</div>
+                <div data-l="Campaña" className="bo-cell text-[12px]" style={{ color: C.txtDim }}>
                   {t.fundraising_start || t.fundraising_end
                     ? `${t.fundraising_start ?? "?"} → ${t.fundraising_end ?? "?"}`
                     : "—"}
                 </div>
-                <div className="flex items-center justify-end gap-1.5">
+                <div className="bo-end flex flex-wrap items-center justify-end gap-1.5">
                   <button
                     onClick={() => setEditingTeam(t)}
                     title="Revisar y editar antes de aprobar"
@@ -1965,7 +2014,6 @@ function PostulacionesSection({
         />
       )}
 
-      <ResponsiveCSS />
     </>
   );
 }
@@ -2001,7 +2049,7 @@ function EquiposSection({
 
   return (
     <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+      <div className="bo-th" style={{ display: "grid", gridTemplateColumns: cols, gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
         {["Equipo", "Deporte", "Competencia", "Objetivo", "Recaudado", "Campaña", "Estado", "Cobros"].map((h, i) => (
           <span key={h} className="text-[11px] font-600 uppercase tracking-[.06em]" style={{ color: C.txtFaint, textAlign: i >= 3 ? "right" : "left" }}>{h}</span>
         ))}
@@ -2017,7 +2065,7 @@ function EquiposSection({
         const goal = t.goal_amount ?? 0;
         const pct = goal > 0 ? Math.round((pl.total / goal) * 100) : null;
         return (
-          <div key={t.id} style={{ display: "grid", gridTemplateColumns: cols, gap: 12, alignItems: "center", padding: "14px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
+          <div key={t.id} className="bo-tr" style={{ display: "grid", gridTemplateColumns: cols, gap: 12, alignItems: "center", padding: "14px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
             <div className="min-w-0">
               <div className="truncate text-[14px] font-600">{t.team_name}</div>
               <div className="truncate text-[11px]" style={{ color: C.txtFaint }}>
@@ -2025,11 +2073,11 @@ function EquiposSection({
               </div>
             </div>
             <div><SportPill label={t.sport} /></div>
-            <div className="truncate text-[13px]" style={{ color: "rgba(255,255,255,.7)" }}>{t.competition ?? "—"}</div>
-            <div className="text-right font-display text-[14px] font-600" style={{ color: C.gold }}>
+            <div data-l="Competencia" className="bo-cell truncate text-[13px]" style={{ color: "rgba(255,255,255,.7)" }}>{t.competition ?? "—"}</div>
+            <div data-l="Objetivo" className="bo-cell text-right font-display text-[14px] font-600" style={{ color: C.gold }}>
               {goal > 0 ? formatMoney(goal) : "—"}
             </div>
-            <div className="text-right">
+            <div data-l="Recaudado" className="bo-cell text-right">
               <button
                 onClick={() => setViewingPledges(t)}
                 title="Ver los aportes recibidos (van directo a la cuenta del equipo)"
@@ -2044,7 +2092,7 @@ function EquiposSection({
                 </span>
               </button>
             </div>
-            <div className="text-right text-[12px]" style={{ color: C.txtDim }}>
+            <div data-l="Campaña" className="bo-cell text-right text-[12px]" style={{ color: C.txtDim }}>
               {t.fundraising_start || t.fundraising_end ? `${t.fundraising_start ?? "?"} → ${t.fundraising_end ?? "?"}` : "—"}
             </div>
             <div className="flex justify-end">
@@ -2063,7 +2111,7 @@ function EquiposSection({
               <button
                 onClick={() => setEditing(t)}
                 title="Editar el equipo (objetivo, fechas, competencia, contacto)"
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
+                className="bo-ib flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
                 style={{ background: "rgba(108,180,228,.14)", color: C.celeste, border: "none", cursor: "pointer" }}
               >
                 ✎
@@ -2073,7 +2121,7 @@ function EquiposSection({
                 title={t.mp_connected
                   ? "Escribirles: les llega un email con tu mensaje"
                   : "Escribirles: les llega un email con tu mensaje y el botón para conectar el Mercado Pago del equipo"}
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
+                className="bo-ib flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
                 style={{ background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.75)", border: "none", cursor: "pointer" }}
               >
                 💬
@@ -2435,7 +2483,7 @@ function AtletasSection({
   const cols = "1.7fr 1fr 1.4fr 1fr .85fr 1fr";
   return (
     <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+      <div className="bo-th" style={{ display: "grid", gridTemplateColumns: cols, gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
         {["Atleta", "Deporte", "Selección", "Recaudado", "Estado", "Cobros"].map((h, i) => (
           <span key={h} className="text-[11px] font-600 uppercase tracking-[.06em]" style={{ color: C.txtFaint, textAlign: i >= 3 ? "right" : "left" }}>{h}</span>
         ))}
@@ -2447,12 +2495,12 @@ function AtletasSection({
         const color = sport?.color ?? C.celeste;
         const raised = a.raised_amount ?? 0;
         return (
-          <div key={a.id} style={{ display: "grid", gridTemplateColumns: cols, gap: 12, alignItems: "center", padding: "14px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
+          <div key={a.id} className="bo-tr" style={{ display: "grid", gridTemplateColumns: cols, gap: 12, alignItems: "center", padding: "14px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
             <div className="flex min-w-0 items-center gap-3">
               <Avatar name={a.full_name} color={color} ring />
               <span className="truncate text-[14px] font-600">{a.full_name}</span>
             </div>
-            <div>
+            <div className="bo-half">
               {/* Deporte editable en la tabla, con el catálogo completo. Se
                   guarda al instante; si el deporte nuevo no tiene pruebas, la
                   prueba vieja se limpia para no mostrar "400m vallas" en judo. */}
@@ -2479,7 +2527,7 @@ function AtletasSection({
                 <option value={OTRO_SPORT} style={{ background: C.sidebar }}>Otro (escribir)</option>
               </select>
             </div>
-            <div>
+            <div className="bo-half">
               <select
                 value={a.team ?? ""}
                 onChange={(e) => onSetTeam(a, e.target.value)}
@@ -2492,7 +2540,7 @@ function AtletasSection({
                 ))}
               </select>
             </div>
-            <div className="text-right font-display text-[15px] font-600" style={{ color: C.gold }}>{formatMoney(raised)}</div>
+            <div data-l="Recaudado" className="text-right font-display text-[15px] font-600" style={{ color: C.gold }}>{formatMoney(raised)}</div>
             <div className="flex justify-end">
               {/* Cuatro estados reales, y todos se pueden cambiar a mano:
                   Activo (publicado y cobrando) · Sin cobros (publicado, le
@@ -2529,7 +2577,7 @@ function AtletasSection({
               <button
                 onClick={() => setEditing(a)}
                 title="Editar el perfil del atleta (historia, competencia, redes, mensaje, foto)"
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
+                className="bo-ib flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
                 style={{ background: "rgba(108,180,228,.14)", color: C.celeste, border: "none", cursor: "pointer" }}
               >
                 ✎
@@ -2537,7 +2585,7 @@ function AtletasSection({
               <button
                 onClick={() => onSendAccess(a)}
                 title="Enviar acceso: le llega un email para activar su cuenta y crear su contraseña"
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
+                className="bo-ib flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
                 style={{ background: "rgba(201,162,39,.14)", color: C.gold, border: "none", cursor: "pointer" }}
               >
                 ✉
@@ -2547,7 +2595,7 @@ function AtletasSection({
                 title={a.mp_connected
                   ? "Escribirle: le llega un email con tu mensaje"
                   : "Escribirle: le llega un email con tu mensaje y el botón para conectar su Mercado Pago"}
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
+                className="bo-ib flex h-[26px] w-[26px] items-center justify-center rounded-full text-[12px] transition-opacity hover:opacity-70"
                 style={{ background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.75)", border: "none", cursor: "pointer" }}
               >
                 💬
@@ -2993,7 +3041,7 @@ function AportesSection({ donations, athletes }: { donations: AdminDonation[]; a
         <KpiSimple label="Para atletas (93%)" value={formatMoney(confirmadas.reduce((s, d) => s + Number(d.net_amount ?? d.amount), 0))} sub="acreditado directo en su MP" />
       </div>
       <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1.8fr 1.4fr 1fr 1fr 1.1fr .9fr", gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+        <div className="bo-th" style={{ display: "grid", gridTemplateColumns: "1.8fr 1.4fr 1fr 1fr 1.1fr .9fr", gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
           {["Donante", "Atleta", "Monto", "Tipo", "Fecha", "Estado"].map((h, i) => (
             <span key={h} className="text-[11px] font-600 uppercase tracking-[.06em]" style={{ color: C.txtFaint, textAlign: i === 2 || i === 5 ? "right" : "left" }}>{h}</span>
           ))}
@@ -3002,20 +3050,19 @@ function AportesSection({ donations, athletes }: { donations: AdminDonation[]; a
           <div className="px-6 py-12 text-center text-[13px]" style={{ color: C.txtDim }}>Todavía no hubo aportes. Cuando lleguen, van a aparecer acá en tiempo real.</div>
         )}
         {donations.map((d) => (
-          <div key={d.id} style={{ display: "grid", gridTemplateColumns: "1.8fr 1.4fr 1fr 1fr 1.1fr .9fr", gap: 12, alignItems: "center", padding: "13px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
+          <div key={d.id} className="bo-tr" style={{ display: "grid", gridTemplateColumns: "1.8fr 1.4fr 1fr 1fr 1.1fr .9fr", gap: 12, alignItems: "center", padding: "13px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full font-display text-[13px] font-700" style={{ background: "rgba(255,255,255,.08)" }}>{(d.donor_email ?? "?")[0].toUpperCase()}</div>
               <span className="truncate text-[13px] font-500">{d.donor_email ?? "Sin email"}</span>
             </div>
-            <div className="truncate text-[13px]" style={{ color: "rgba(255,255,255,.8)" }}>{athName(d.athlete_id)}</div>
+            <div className="bo-sub truncate text-[13px]" style={{ color: "rgba(255,255,255,.8)" }}><span className="bo-mob-only">→ </span>{athName(d.athlete_id)}</div>
             <div className="text-right font-display text-[15px] font-600" style={{ color: C.gold }}>{formatMoney(Number(d.amount))}</div>
             <div className="text-[13px]" style={{ color: "rgba(255,255,255,.6)" }}>{d.type === "monthly" ? "Mensual" : "Único"}</div>
             <div className="text-[12px]" style={{ color: C.txtFaint }}>{timeAgo(d.created_at)}</div>
-            <div className="text-right"><PayStatus status={estadoLabel[d.status] ?? d.status} /></div>
+            <div className="bo-end text-right"><PayStatus status={estadoLabel[d.status] ?? d.status} /></div>
           </div>
         ))}
       </section>
-      <ResponsiveCSS />
     </>
   );
 }
@@ -3072,23 +3119,22 @@ function HinchasSection({ donations }: { donations: AdminDonation[] }) {
         </div>
       ) : (
         <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, overflow: "hidden" }}>
-          <div style={{ display: "grid", gridTemplateColumns: ".5fr 2.2fr 1fr 1.2fr 1fr", gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
+          <div className="bo-th" style={{ display: "grid", gridTemplateColumns: ".5fr 2.2fr 1fr 1.2fr 1fr", gap: 12, padding: "13px 24px", borderBottom: `1px solid rgba(255,255,255,.06)` }}>
             {["#", "Donante", "Aportes", "Total", "Desde"].map((h, i) => (
               <span key={h} className="text-[11px] font-600 uppercase tracking-[.06em]" style={{ color: C.txtFaint, textAlign: i >= 2 ? "right" : "left" }}>{h}</span>
             ))}
           </div>
           {ranking.map(([email, r], i) => (
-            <div key={email} style={{ display: "grid", gridTemplateColumns: ".5fr 2.2fr 1fr 1.2fr 1fr", gap: 12, alignItems: "center", padding: "13px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
+            <div key={email} className="bo-tr bo-tr-rank" style={{ display: "grid", gridTemplateColumns: ".5fr 2.2fr 1fr 1.2fr 1fr", gap: 12, alignItems: "center", padding: "13px 24px", borderBottom: `1px solid ${C.borderSoft}` }}>
               <div className="flex h-[30px] w-[30px] items-center justify-center rounded-full font-display text-[13px] font-700" style={i < 3 ? { background: medals[i], color: C.ink } : { background: "rgba(255,255,255,.07)", color: "rgba(255,255,255,.6)" }}>{i + 1}</div>
               <div className="truncate text-[13px] font-500">{email}</div>
-              <div className="text-right font-display text-[16px] font-600">{r.aportes}</div>
-              <div className="text-right font-display text-[15px] font-600" style={{ color: C.gold }}>{formatMoney(r.total)}</div>
-              <div className="text-right text-[12px]" style={{ color: C.txtDim }}>{new Date(r.desde).toLocaleDateString("es-AR", { month: "short", year: "numeric" })}</div>
+              <div data-l="Aportes" className="text-right font-display text-[16px] font-600">{r.aportes}</div>
+              <div data-l="Total" className="text-right font-display text-[15px] font-600" style={{ color: C.gold }}>{formatMoney(r.total)}</div>
+              <div data-l="Desde" className="text-right text-[12px]" style={{ color: C.txtDim }}>{new Date(r.desde).toLocaleDateString("es-AR", { month: "short", year: "numeric" })}</div>
             </div>
           ))}
         </section>
       )}
-      <ResponsiveCSS />
     </>
   );
 }
@@ -3193,11 +3239,11 @@ function ApprovalModal({
     else setDraft({ ...draft, photo_secondary_url: url });
   }
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(4,10,18,.72)", backdropFilter: "blur(5px)", WebkitBackdropFilter: "blur(5px)", display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: 24 }}>
+    <div onClick={onClose} className="bo-sheet-wrap" style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(4,10,18,.72)", backdropFilter: "blur(5px)", WebkitBackdropFilter: "blur(5px)", display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: 24 }}>
       <form
         onClick={(e) => e.stopPropagation()}
         onSubmit={onSubmit}
-        className="my-8 w-full max-w-2xl rounded-2xl p-6"
+        className="bo-sheet my-8 w-full max-w-2xl rounded-2xl p-6"
         style={{ background: C.surface, border: "1px solid rgba(255,255,255,.1)", boxShadow: "0 30px 90px rgba(0,0,0,.65)" }}
       >
         <div className="flex items-center justify-between">
@@ -3413,9 +3459,9 @@ function PayStatus({ status }: { status: string }) {
 
 function KpiSimple({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "20px 22px" }}>
+    <div className="bo-kpi" style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "20px 22px" }}>
       <div className="mb-2.5 text-[12px] font-600 uppercase tracking-[.04em]" style={{ color: C.txtDim }}>{label}</div>
-      <div className="font-display text-[32px] font-700 leading-none">{value}</div>
+      <div className="bo-kpi-v font-display text-[32px] font-700 leading-none">{value}</div>
       <div className="mt-[7px] text-[12px]" style={{ color: C.txtFaint }}>{sub}</div>
     </div>
   );
@@ -3579,16 +3625,109 @@ function DPairEditor({ title, rows, placeholders, onChange }: { title: string; r
 }
 
 /** Colapsa grids a 1 columna en pantallas chicas. */
+/**
+ * Todo lo que cambia en pantallas chicas. Los estilos del admin son inline,
+ * así que acá se pisan con !important a través de clases `bo-*`:
+ *
+ * - bo-side / bo-scrim: el menú lateral pasa a ser un cajón que se abre con ☰.
+ * - bo-th / bo-tr: las tablas (encabezado y filas) pasan a ser tarjetas; el
+ *   primer casillero ocupa todo el ancho y el resto se acomoda debajo. Un
+ *   casillero con data-l="Objetivo" muestra ese rótulo arriba del valor.
+ * - bo-md / bo-md-list / bo-md-detail: lista + detalle (Postulaciones). En el
+ *   celular se ve una cosa por vez, con un botón para volver a la lista.
+ * - bo-mob-only / bo-desk-only: elementos que existen solo en una de las dos.
+ */
 function ResponsiveCSS() {
   return (
     <style>{`
-      @media (max-width: 1024px) {
-        .bo-grid { grid-template-columns: 1fr !important; }
-        .bo-kpis { grid-template-columns: repeat(2,1fr) !important; }
-        .bo-kpis3 { grid-template-columns: 1fr !important; }
+      .bo-scrim { display: none; }
+      @media (min-width: 768px) {
+        .bo-mob-only { display: none !important; }
       }
-      @media (max-width: 560px) {
-        .bo-kpis { grid-template-columns: 1fr !important; }
+      @media (max-width: 1024px) {
+        .bo-grid { grid-template-columns: minmax(0,1fr) !important; }
+        .bo-grid > * { min-width: 0; }
+        .bo-kpis { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+        .bo-kpis3 { grid-template-columns: minmax(0,1fr) !important; }
+      }
+      @media (max-width: 767px) {
+        .bo-desk-only { display: none !important; }
+
+        /* Menú: cajón desde la izquierda */
+        .bo-side {
+          position: fixed !important; left: 0; top: 0; bottom: 0; z-index: 70;
+          height: 100dvh !important; width: min(300px, 86vw) !important;
+          transform: translateX(-102%); transition: transform .22s ease;
+        }
+        .bo-nav-open .bo-side { transform: none; box-shadow: 0 0 60px rgba(0,0,0,.6); }
+        .bo-scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(2,8,16,.6); }
+        .bo-nav-item { padding-top: 12px !important; padding-bottom: 12px !important; font-size: 15px !important; }
+
+        /* La página scrollea entera (no adentro de <main>) */
+        .bo-main { height: auto !important; overflow: visible !important; }
+        .bo-top { padding: 10px 14px !important; gap: 10px !important; }
+        .bo-top-t { font-size: 21px !important; }
+        .bo-top-s { display: none; }
+        .bo-chip-deploy { padding: 3px 9px !important; font-size: 10px !important; }
+        .bo-publish { padding: 10px 12px !important; font-size: 12px !important; }
+        .bo-content { padding: 16px 12px 48px !important; }
+        .bo-root input:not([type=checkbox]):not([type=radio]):not([type=file]), .bo-root textarea { font-size: 16px !important; }
+
+        .bo-kpis { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 10px !important; }
+        .bo-kpi { padding: 14px 14px !important; }
+        .bo-kpis3 { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 10px !important; }
+        .bo-kpis3 > :first-child { grid-column: 1 / -1; }
+        .bo-kpis3 .bo-kpi-v { font-size: 24px !important; }
+        .bo-kpis3 > :first-child .bo-kpi-v { font-size: 30px !important; }
+        .bo-kpi-v { font-size: 26px !important; }
+        .bo-pad { padding-left: 16px !important; padding-right: 16px !important; }
+
+        /* Tablas → tarjetas */
+        .bo-th { display: none !important; }
+        .bo-tr {
+          display: flex !important; flex-wrap: wrap; align-items: center;
+          gap: 10px 14px !important; padding: 14px 16px !important;
+        }
+        .bo-tr > * { min-width: 0; text-align: left !important; }
+        .bo-tr > :first-child { flex: 1 1 100%; }
+        .bo-tr [data-l] { align-self: flex-start; }
+        .bo-tr [data-l]::before {
+          content: attr(data-l); display: block; margin-bottom: 2px;
+          font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+          color: rgba(255,255,255,.4);
+        }
+        .bo-tr .bo-end { margin-left: auto; }
+        .bo-tr-rank > :first-child { flex: 0 0 auto; }
+        .bo-tr-rank > :nth-child(2) { flex: 1 1 calc(100% - 50px); }
+        .bo-tr-rank > :nth-child(3) { margin-left: 44px; }
+        .bo-ib { width: 34px !important; height: 34px !important; font-size: 15px !important; }
+        .bo-tr .bo-half { flex: 1 1 40%; }
+        .bo-tr .bo-cell { flex: 1 1 40%; }
+        .bo-tr .bo-sub { flex: 1 1 100%; margin-top: -6px; padding-left: 44px; }
+        .bo-tr .bo-cell button { padding: 0 !important; text-align: left !important; }
+        .bo-tr .bo-half select { width: 100% !important; max-width: 100% !important; }
+
+        /* Dashboard */
+        .bo-card { padding: 16px 14px 18px !important; }
+        .bo-camp { grid-template-columns: minmax(0,1fr) auto auto !important; gap: 8px 12px !important; }
+        .bo-camp > :first-child { grid-column: 1 / -1; }
+        .bo-hbar { grid-template-columns: 110px minmax(0,1fr) auto !important; gap: 8px !important; }
+        .bo-funnel { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+
+        /* Lista + detalle: una cosa por vez */
+        .bo-md.bo-has-sel > .bo-md-list { display: none !important; }
+        .bo-md:not(.bo-has-sel) > .bo-md-detail { display: none !important; }
+        .bo-md-detail { position: static !important; }
+        .bo-detail-pad { padding: 0 16px 20px !important; }
+
+        /* Ventanas: las chicas con menos margen; el alta, pantalla completa */
+        .bo-dlg-wrap { padding: 12px !important; }
+        .bo-dlg { padding: 20px 18px !important; }
+        .bo-sheet-wrap { padding: 0 !important; }
+        .bo-sheet { margin: 0 !important; border-radius: 0 !important; border: 0 !important; min-height: 100dvh; padding: 18px 16px 32px !important; }
+      }
+      @media (max-width: 380px) {
+        .bo-kpis { grid-template-columns: minmax(0,1fr) !important; }
       }
     `}</style>
   );
@@ -3600,11 +3739,11 @@ function MpInfoModal({ modal, onClose }: { modal: NonNullable<MpModalState>; onC
   return (
     <div
       onClick={onClose}
-      style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(4,10,18,.78)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
+      className="bo-dlg-wrap" style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(4,10,18,.78)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ width: "100%", maxWidth: 440, background: C.surface, border: "1px solid rgba(255,255,255,.1)", borderRadius: 20, padding: 28, boxShadow: "0 30px 90px rgba(0,0,0,.65)" }}
+        className="bo-dlg" style={{ width: "100%", maxWidth: 440, background: C.surface, border: "1px solid rgba(255,255,255,.1)", borderRadius: 20, padding: 28, boxShadow: "0 30px 90px rgba(0,0,0,.65)" }}
       >
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
@@ -3842,7 +3981,7 @@ function CambiosSection({
       {/* Modal de rechazo */}
       {rejectModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center px-3"
           style={{ background: "rgba(0,0,0,.75)" }}
           onClick={(e) => { if (e.target === e.currentTarget) setRejectModal(null); }}
         >
@@ -4188,7 +4327,7 @@ function NovedadesSection({
 
       {rejectModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center px-3"
           style={{ background: "rgba(0,0,0,.75)" }}
           onClick={(e) => { if (e.target === e.currentTarget) setRejectModal(null); }}
         >

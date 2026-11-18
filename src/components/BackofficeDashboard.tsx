@@ -80,7 +80,7 @@ const KIND_LABEL: Record<string, string> = {
 /* ── Piezas visuales ── */
 function Card({ title, sub, right, children, span }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode; span?: number }) {
   return (
-    <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "18px 22px 20px", gridColumn: span ? `span ${span}` : undefined, minWidth: 0 }}>
+    <section className="bo-card" style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: "18px 22px 20px", gridColumn: span ? `span ${span}` : undefined, minWidth: 0 }}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 className="m-0 font-display text-[17px] font-600 leading-tight">{title}</h2>
@@ -182,7 +182,7 @@ function HBars({ rows, color, fmt }: { rows: { label: string; v: number; sub?: s
   return (
     <div className="flex flex-col gap-2">
       {rows.map((r) => (
-        <div key={r.label} className="grid items-center gap-3" style={{ gridTemplateColumns: "150px 1fr 70px" }}>
+        <div key={r.label} className="bo-hbar grid items-center gap-3" style={{ gridTemplateColumns: "150px 1fr 70px" }}>
           <span className="truncate text-[13px]" title={r.label}>{r.label}{r.sub && <span style={{ color: C.txtFaint }}> · {r.sub}</span>}</span>
           <div style={{ height: 10, background: C.borderSoft, borderRadius: 4, overflow: "hidden" }} title={`${r.label}: ${fmt(r.v)}`}>
             <div style={{ width: `${(r.v / max) * 100}%`, height: "100%", background: color, borderRadius: 4 }} />
@@ -389,7 +389,7 @@ export function DashboardSection({
               const urgente = c.daysLeft !== null && c.daysLeft >= 0 && c.daysLeft <= 7;
               const terminado = c.daysLeft !== null && c.daysLeft < 0;
               return (
-                <div key={c.t.id} className="grid items-center gap-4" style={{ gridTemplateColumns: "1.4fr 2fr 1fr 1fr", padding: "10px 0", borderTop: `1px solid ${C.borderSoft}` }}>
+                <div key={c.t.id} className="bo-camp grid items-center gap-4" style={{ gridTemplateColumns: "1.4fr 2fr 1fr 1fr", padding: "10px 0", borderTop: `1px solid ${C.borderSoft}` }}>
                   <div className="min-w-0">
                     <div className="truncate text-[14px] font-600">{c.t.team_name}</div>
                     <div className="text-[12px]" style={{ color: C.txtFaint }}>
@@ -397,7 +397,7 @@ export function DashboardSection({
                     </div>
                   </div>
                   <div>
-                    <div className="mb-1 flex justify-between text-[12px]">
+                    <div className="mb-1 flex flex-wrap justify-between gap-x-3 text-[12px]">
                       <span>{formatMoney(c.comprometido)} comprometido <span style={{ color: C.txtFaint }}>· {formatMoney(c.pagado)} pagado</span></span>
                       <span style={{ color: C.txtFaint }}>{c.goal > 0 ? `objetivo ${formatMoney(c.goal)}` : "sin objetivo"}</span>
                     </div>
@@ -434,7 +434,7 @@ export function DashboardSection({
         </Card>
         <Card title="Embudo de aporte" sub="Del perfil al pago confirmado, en el período">
           {traffic ? (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="bo-funnel grid grid-cols-4 gap-2">
               {[
                 { label: "Ven un perfil", v: traffic.funnel.perfil },
                 { label: "Tocan apoyar", v: traffic.funnel.apoyar },
