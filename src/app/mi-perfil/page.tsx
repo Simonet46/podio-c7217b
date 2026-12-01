@@ -6,6 +6,7 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { Wordmark } from "@/components/Wordmark";
 import { getSport } from "@/config/sports";
 import { formatMoney } from "@/lib/money";
+import { PlacasAtleta } from "@/components/PlacasAtleta";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://somosgranito.com";
@@ -21,7 +22,10 @@ type Atleta = {
   province: string;
   bio: string;
   photo_url: string | null;
+  photo_secondary_url: string | null;
   photo_credit: string | null;
+  goal_amount: number | null;
+  show_goal: boolean | null;
   verified: boolean;
   raised_amount: number;
   next_competition: string | null;
@@ -95,6 +99,8 @@ export default function MiPerfilPage() {
   // La lista de abajo muestra sólo los últimos 10, así que no alcanza con
   // sumarla: el total sale de la vista public_athlete_raised.
   const [totalNeto, setTotalNeto] = useState(0);
+  // Personas que apoyan (para habilitar la placa de "Gracias").
+  const [donantes, setDonantes] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState<EditForm>({ photo_url: "", photo_credit: "", bio: "", next_competition: "", socials: "", supporter_message: "" });
   const [editBusy, setEditBusy] = useState(false);
@@ -138,7 +144,7 @@ export default function MiPerfilPage() {
       // Cargar datos del atleta.
       const { data: a } = await supabase
         .from("athletes")
-        .select("id,slug,full_name,first_name,sport,city,province,bio,photo_url,photo_credit,verified,raised_amount,next_competition,socials,supporter_message,email")
+        .select("id,slug,full_name,first_name,sport,city,province,bio,photo_url,photo_secondary_url,photo_credit,goal_amount,show_goal,verified,raised_amount,next_competition,socials,supporter_message,email")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
@@ -153,11 +159,12 @@ export default function MiPerfilPage() {
         supabase.from("profile_change_requests").select("id,changes,status,created_at").eq("athlete_id", a.id).eq("status", "pending").order("created_at", { ascending: true }),
         supabase.from("donations").select("id,amount,net_amount,type,status,created_at").eq("athlete_id", a.id).order("created_at", { ascending: false }).limit(10),
         supabase.from("athlete_updates").select("id,title,body,image_url,status,admin_note,created_at").eq("athlete_id", a.id).order("created_at", { ascending: false }),
-        supabase.from("public_athlete_raised").select("raised_net").eq("athlete_id", a.id).maybeSingle(),
+        supabase.from("public_athlete_raised").select("raised_net,donor_count").eq("athlete_id", a.id).maybeSingle(),
       ]);
 
       setMpConectado(!!mp?.mp_user_id);
       setTotalNeto(Number((tot as { raised_net: number | string } | null)?.raised_net) || 0);
+      setDonantes(Number((tot as { donor_count: number | string } | null)?.donor_count) || 0);
       setPendingChanges((changes as PendingChange[]) ?? []);
       setAportes((dons as Aporte[]) ?? []);
       setNovedades((novs as Novedad[]) ?? []);
@@ -743,6 +750,21 @@ export default function MiPerfilPage() {
             </div>
           )}
         </Card>
+
+        {/* Placas para redes. Solo con el perfil publicado: la placa lleva el
+            link al perfil público. */}
+        {atleta.verified && (
+          <Card title="Tus placas para redes" className="mb-4">
+            <PlacasAtleta
+              slug={atleta.slug}
+              siteUrl={SITE_URL}
+              recaudado={totalNeto}
+              donantes={donantes}
+              meta={atleta.show_goal && atleta.goal_amount ? Number(atleta.goal_amount) : null}
+              tieneFoto2={Boolean(atleta.photo_secondary_url)}
+            />
+          </Card>
+        )}
 
         {/* Últimos aportes */}
         <Card title="Últimos aportes" className="mb-4">

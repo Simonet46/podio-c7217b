@@ -1,0 +1,31 @@
+// Placas para redes de los atletas, desde Mi perfil (somosgranito.com/mi-perfil).
+// Separado del conector de admins (wrangler.jsonc): no tiene la clave de servicio
+// de Supabase, consulta con la sesión del propio atleta.
+// Deploy: `npx wrangler deploy -c wrangler.placas.jsonc` desde mcp/.
+// Secreto: SUPABASE_ANON_KEY (la clave pública de la web).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "granito-placas",
+  "main": "src/web.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "SUPABASE_URL": "https://ruugpxfgpbtajrxbabvg.supabase.co"
+  },
+  "browser": {
+    "binding": "BROWSER"
+  },
+  "kv_namespaces": [
+    {
+      // Tope diario por atleta y placas ya dibujadas (2 días).
+      "binding": "PLACAS_KV",
+      "id": "f8d140c3895e490899b8e92cae786b99"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "secrets": {
+    "required": ["SUPABASE_ANON_KEY"]
+  }
+}
