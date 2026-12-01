@@ -3164,8 +3164,21 @@ function EmpresasSection() {
   );
 }
 
-// ── Ajustes (demo) ───────────────────────────────────────────────────────
+// ── Ajustes (demo, salvo Equipo que sale de public.admins) ───────────────
+type TeamMember = { email: string; display_name: string | null; last_sign_in_at: string | null };
+
 function AjustesSection({ adminEmail }: { adminEmail: string }) {
+  const [team, setTeam] = useState<TeamMember[] | null>(null);
+  useEffect(() => {
+    const supa = sb();
+    if (!supa) { setTeam([]); return; }
+    let alive = true;
+    supa.rpc("admin_team").then(({ data, error }) => {
+      if (alive) setTeam(error ? [] : ((data ?? []) as TeamMember[]));
+    });
+    return () => { alive = false; };
+  }, []);
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, alignItems: "start", maxWidth: 980 }} className="bo-grid">
       <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 24 }}>
@@ -3202,13 +3215,28 @@ function AjustesSection({ adminEmail }: { adminEmail: string }) {
       <section style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14, padding: 24 }}>
         <div className="mb-[18px] font-display text-[18px] font-600">Equipo</div>
         <div className="flex flex-col gap-3">
-          {[{ name: adminEmail || "Pablo Simonet", email: adminEmail || "pablo@granito.com.ar", role: "Admin", color: C.gold }, { name: "Diego Simonet", email: "diego@granito.com.ar", role: "Admin", color: C.blue }, { name: "Pilar Campoy", email: "pilar@granito.com.ar", role: "Revisora", color: "#7A4DD0" }].map((m) => (
-            <div key={m.email} className="flex items-center gap-3">
-              <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full font-display text-[14px] font-700" style={{ background: `linear-gradient(135deg,${m.color},#0a1828)`, color: "#fff" }}>{m.name[0].toUpperCase()}</div>
-              <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-600">{m.name}</div><div className="truncate text-[12px]" style={{ color: C.txtFaint }}>{m.email}</div></div>
-              <span className="rounded-full px-2.5 py-[3px] font-display text-[10px] font-600 uppercase tracking-[.04em]" style={{ background: "rgba(255,255,255,.07)", color: "rgba(255,255,255,.65)" }}>{m.role}</span>
-            </div>
-          ))}
+          {team === null && <div className="text-[13px]" style={{ color: C.txtFaint }}>Cargando…</div>}
+          {team !== null && team.length === 0 && <div className="text-[13px]" style={{ color: C.redBright }}>No se pudo cargar el equipo.</div>}
+          {team?.map((m, i) => {
+            const name = m.display_name || m.email;
+            const esVos = m.email.toLowerCase() === adminEmail.toLowerCase();
+            const color = [C.gold, C.blue, "#7A4DD0", C.green][i % 4];
+            return (
+              <div key={m.email} className="flex items-center gap-3">
+                <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full font-display text-[14px] font-700" style={{ background: `linear-gradient(135deg,${color},#0a1828)`, color: "#fff" }}>{name[0].toUpperCase()}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[14px] font-600">{name}{esVos && <span style={{ color: C.txtFaint, fontWeight: 400 }}> (vos)</span>}</div>
+                  <div className="truncate text-[12px]" style={{ color: C.txtFaint }}>
+                    {m.display_name ? `${m.email} · ` : ""}
+                    {m.last_sign_in_at
+                      ? `último ingreso ${new Date(m.last_sign_in_at).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" })}`
+                      : "nunca entró"}
+                  </div>
+                </div>
+                <span className="rounded-full px-2.5 py-[3px] font-display text-[10px] font-600 uppercase tracking-[.04em]" style={{ background: "rgba(255,255,255,.07)", color: "rgba(255,255,255,.65)" }}>Admin</span>
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>
