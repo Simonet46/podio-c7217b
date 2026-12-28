@@ -18,8 +18,8 @@ const FOUNDERS = [
     color: "#0072CE",
     photo: "/founders/diego-simonet.webp",
     bio: [
-      'Referente histórico del handball argentino, lo llamaron "el Messi del handball". Pasó 13 temporadas en el Montpellier de Francia, donde levantó la Champions League de Europa en 2018 además de copas y ligas.',
-      "Con la Selección jugó seis Mundiales, tres Juegos Olímpicos y ganó tres oros panamericanos con Los Gladiadores. Se retiró en 2026 tras una carrera que marcó a una generación.",
+      'Referente histórico del handball argentino, lo llamaron "el Messi del handball". Pasó 13 temporadas en el Montpellier de Francia, donde ganó ocho títulos: la Champions League de Europa de 2018, en la que fue elegido el mejor jugador del Final Four, tres Copas de Francia, dos Copas de la Liga y dos Supercopas.',
+      "Con Los Gladiadores jugó tres Juegos Olímpicos (Londres 2012, Tokio 2020 y París 2024) y seis Mundiales, y ganó tres oros en Juegos Panamericanos (2011, 2019 y 2023). Se retiró en 2026 tras una carrera que marcó a una generación.",
     ],
   },
   {
@@ -28,8 +28,8 @@ const FOUNDERS = [
     color: "#009F3D",
     photo: "/founders/pablo-simonet-founder.jpeg",
     bio: [
-      "El menor de los hermanos Simonet, también Gladiador. Se formó jugando junto a sus hermanos en la Selección y desarrolló su carrera profesional en España.",
-      "Defendió a la Argentina en los Juegos Olímpicos de París 2024. Conoce de primera mano lo que cuesta sostener una carrera de alto rendimiento lejos de casa.",
+      "El menor de los hermanos Simonet, también Gladiador. Se formó jugando junto a sus hermanos en la Selección y desarrolló su carrera profesional en España, con un paso por Francia.",
+      "Jugó tres Juegos Olímpicos (Río 2016, Tokio 2020 y París 2024) y seis Mundiales, y ganó dos oros en Juegos Panamericanos (Lima 2019 y Santiago 2023). Conoce de primera mano lo que cuesta sostener una carrera de alto rendimiento lejos de casa.",
     ],
   },
   {
@@ -38,8 +38,8 @@ const FOUNDERS = [
     color: "#DF0024",
     photo: "/founders/pilu-founder.jpeg",
     bio: [
-      "Jugadora de la Selección Argentina de hockey, Las Leonas. Disputó los Juegos Olímpicos de Río 2016 y, ocho años después, volvió a vestir la celeste y blanca en París 2024.",
-      "Medallista de oro en los Juegos Panamericanos 2023, vivió todo el ciclo olímpico desde adentro: la preparación, los viajes y el esfuerzo que casi nunca se ve.",
+      "Mediocampista de Las Leonas, la Selección Argentina de hockey. Jugó dos Juegos Olímpicos: Río 2016 y, ocho años después, París 2024, donde ganó la medalla de bronce.",
+      "Fue campeona de la Liga Mundial en 2015, con un gol en la final, y medalla de oro en los Juegos Panamericanos de Santiago 2023. Vivió todo el ciclo olímpico desde adentro: la preparación, los viajes y el esfuerzo que casi nunca se ve.",
     ],
   },
 ];
