@@ -16,6 +16,7 @@ import {
 } from "@/lib/data/campaigns";
 import { AthleteTimeline } from "@/components/AthleteTimeline";
 import { SITE, asset } from "@/config/site";
+import { foto } from "@/lib/fotos";
 import { campaignShare } from "@/lib/share";
 import { ShareStoryButton } from "@/components/ShareStoryButton";
 import { ShareLinks } from "@/components/ShareLinks";
@@ -112,7 +113,7 @@ export default async function TeamCampaignPage({
                 <div className={`mt-6 grid gap-3 ${campaign.photo_secondary_url ? "sm:grid-cols-[2fr_1fr]" : ""}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={asset(campaign.photo_url)}
+                    {...foto(campaign.photo_url, "(max-width: 1100px) 100vw, 1040px")}
                     alt={campaign.team_name}
                     className="h-[260px] w-full rounded-2xl object-cover sm:h-[340px]"
                     style={{ border: "1px solid rgba(255,255,255,.08)" }}
@@ -120,7 +121,8 @@ export default async function TeamCampaignPage({
                   {campaign.photo_secondary_url && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={asset(campaign.photo_secondary_url)}
+                      {...foto(campaign.photo_secondary_url, "360px")}
+                      loading="lazy"
                       alt={campaign.team_name}
                       className="hidden h-[340px] w-full rounded-2xl object-cover sm:block"
                       style={{ border: "1px solid rgba(255,255,255,.08)" }}
@@ -141,7 +143,7 @@ export default async function TeamCampaignPage({
                     >
                       {campaign.photo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={asset(campaign.photo_url)} alt="" className="h-full w-full object-cover" />
+                        <img {...foto(campaign.photo_url, "84px")} alt="" className="h-full w-full object-cover" />
                       ) : (
                         initials
                       )}

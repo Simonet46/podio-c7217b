@@ -95,6 +95,8 @@ export default async function AthletePage({
                 fill
                 priority
                 aria-hidden
+                // Va muy difuminada: con una versión chica alcanza.
+                sizes="240px"
                 className="scale-110 object-cover blur-xl"
               />
             ) : (
@@ -270,6 +272,7 @@ export default async function AthletePage({
                       alt={`${athlete.first_name} en acción`}
                       width={1200}
                       height={600}
+                      sizes="(max-width: 1024px) 100vw, 760px"
                       className="h-auto w-full object-cover"
                     />
                   </div>

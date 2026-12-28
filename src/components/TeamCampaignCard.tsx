@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SPORT_LIST } from "@/config/sports";
 import { LiveCampaignBar } from "./LiveCampaignBar";
-import { asset } from "@/config/site";
+import { foto } from "@/lib/fotos";
 import { formatMoney } from "@/lib/money";
 import { apoyosLabel } from "@/lib/supporters";
 import {
@@ -197,7 +197,7 @@ export function TeamCampaignCard({ campaign }: { campaign: TeamCampaign }) {
       <div className="relative h-[200px] w-full shrink-0" style={{ background: `${color}22` }}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={asset(photo)} alt={campaign.team_name} className="h-full w-full object-cover" />
+          <img {...foto(photo, "(max-width: 640px) 100vw, 400px")} loading="lazy" alt={campaign.team_name} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center font-display text-[56px] font-700" style={{ color }}>
             {initials}

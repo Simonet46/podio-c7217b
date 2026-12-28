@@ -8,6 +8,9 @@
 /out/
 /build
 
+# fotos livianas (las genera el build)
+/public/fotos/
+
 # production
 /build
 

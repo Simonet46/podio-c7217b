@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { asset } from "@/config/site";
+import { foto } from "@/lib/fotos";
 import { Monogram } from "./Monogram";
 
 /**
@@ -27,7 +27,8 @@ export function FounderAvatar({
   // eslint-disable-next-line @next/next/no-img-element
   return (
     <img
-      src={asset(photo)}
+      {...foto(photo, "(max-width: 768px) 100vw, 480px")}
+      loading="lazy"
       alt={name}
       className="h-full w-full object-cover"
       onError={() => setFailed(true)}
