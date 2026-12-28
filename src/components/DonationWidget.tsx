@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberDonorName } from "@/lib/multiAporte";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -102,6 +103,7 @@ export function DonationWidget({
           const url = data?.init_point ?? data?.sandbox_init_point;
           if (url) {
             track("checkout", `/atleta/${target.slug}/`);
+            rememberDonorName(donorName);
             window.location.href = url;
             return;
           }

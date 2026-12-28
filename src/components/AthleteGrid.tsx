@@ -6,7 +6,14 @@ import { SPORT_LIST } from "@/config/sports";
 import { getSport } from "@/config/sports";
 import { foto } from "@/lib/fotos";
 import { breakdown, formatMoney } from "@/lib/money";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import {
+  diplomaUrl,
+  loadMulti,
+  paymentUrl,
+  rememberDonorName,
+  startMulti,
+  type MultiAporte,
+} from "@/lib/multiAporte";
 import { recordAcceptance } from "@/lib/legal";
 import { AthleteCard } from "./AthleteCard";
 import { Reveal } from "./Reveal";
@@ -291,8 +298,11 @@ function PanelAporte({
   /** Atletas cuyo pago ya se abrió en Mercado Pago (pestaña nueva). */
   const [pagados, setPagados] = useState<Set<string>>(new Set());
   const [abriendo, setAbriendo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   // Nombre opcional del hincha: aparece en el muro de cada atleta apoyado.
   const [nombreHincha, setNombreHincha] = useState("");
+  /** Avance guardado en el navegador: lo comparte con la pestaña del pago. */
+  const [sesion, setSesion] = useState<MultiAporte | null>(null);
 
   const n = seleccion.length;
   const parte = Math.floor(monto / n);
@@ -300,7 +310,41 @@ function PanelAporte({
   const minimo = 1000 * n;
   // Apenas se inicia el primer pago, el monto queda congelado: si no,
   // el reparto dejaría de ser en partes iguales.
-  const bloqueado = pagados.size > 0;
+  const bloqueado = pagados.size > 0 || sesion !== null;
+  /** Pagos que ya volvieron de Mercado Pago (los confirmó la otra pestaña). */
+  const confirmados = new Set(sesion?.paid ?? []);
+  const todosHechos = n > 0 && seleccion.every((a) => confirmados.has(a.slug));
+
+  // Si quedó un aporte a medio hacer con estos mismos atletas (cerró el panel
+  // o recargó la página), se retoma donde estaba en lugar de empezar de cero.
+  const claveSeleccion = seleccion.map((a) => a.slug).sort().join("|");
+  useEffect(() => {
+    const s = loadMulti();
+    if (!s || s.done || s.paid.length === 0) return;
+    if (s.athletes.map((a) => a.slug).sort().join("|") !== claveSeleccion) return;
+    setSesion(s);
+    setMonto(s.parte * s.athletes.length);
+    setCustom("");
+  }, [claveSeleccion]);
+
+  // La pestaña del pago va marcando cada atleta al volver de Mercado Pago:
+  // acá lo vemos en el momento (evento storage) o al volver a esta pestaña.
+  const sesionId = sesion?.id;
+  useEffect(() => {
+    if (!sesionId) return;
+    const sync = () => {
+      const s = loadMulti();
+      if (s && s.id === sesionId) setSesion(s);
+    };
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [sesionId]);
 
   function elegirCustom(v: string) {
     setCustom(v);
@@ -311,6 +355,7 @@ function PanelAporte({
   async function pagarAtleta(a: Athlete) {
     if (abriendo || monto < minimo) return;
     setAbriendo(a.id);
+    setError(null);
 
     // Evidencia de aceptación de Términos del Donante (igual que el widget).
     void recordAcceptance({
@@ -324,23 +369,24 @@ function PanelAporte({
     // La pestaña se abre YA (dentro del gesto del usuario, si no el
     // bloqueador de pop-ups la mata) y después le ponemos la URL final.
     const tab = window.open("about:blank", "_blank");
-    let url: string | null = null;
-    if (isSupabaseConfigured) {
-      try {
-        const supabase = await getSupabase();
-        if (supabase) {
-          const { data } = await supabase.functions.invoke("mp-create-preference", {
-            body: { slug: a.slug, amount: parte, type: "once", donorName: nombreHincha.trim() || undefined },
-          });
-          url = data?.init_point ?? data?.sandbox_init_point ?? null;
-        }
-      } catch {
-        url = null; // sin MP conectado o error → demo
-      }
-    }
+    const url = await paymentUrl(a.slug, parte, nombreHincha);
     if (!url) {
-      url = `/gracias?kind=athlete&slug=${encodeURIComponent(a.slug)}&amount=${parte}&type=once`;
+      // No se pudo crear el pago: se avisa. Nunca se manda a "gracias", porque
+      // la persona creería que aportó sin que se le cobrara nada.
+      tab?.close();
+      setAbriendo(null);
+      setError(
+        `No pudimos abrir el pago a ${a.full_name.split(" ")[0]} y no se te cobró nada. Probá de nuevo en un momento.`,
+      );
+      return;
     }
+
+    // Recién ahora se guarda el avance: la pestaña del pago lo lee al volver.
+    rememberDonorName(nombreHincha);
+    if (!sesion) {
+      setSesion(startMulti(seleccion.map((x) => ({ slug: x.slug, name: x.full_name })), parte));
+    }
+
     if (tab) tab.location.href = url;
     else window.open(url, "_blank"); // por si el navegador bloqueó la primera
 
@@ -492,8 +538,10 @@ function PanelAporte({
           El pago se hace por Mercado Pago y va{" "}
           <strong className="text-white/75">directo a la cuenta de cada atleta</strong>{" "}
           — Granito nunca toca la plata. Cada pago se abre en una{" "}
-          <strong className="text-white/75">pestaña nueva</strong>; esta ventana te
-          espera para el siguiente ({n} en total).
+          <strong className="text-white/75">pestaña nueva</strong>: cuando
+          terminás uno, queda marcado como hecho y seguís con el siguiente ({n} en
+          total). El diploma te lo damos al final, con el nombre de{" "}
+          {n === 1 ? "tu atleta" : `los ${n} atletas`}.
         </p>
 
         {/* Nombre para el muro de hinchas: un solo campo, vale para los 3 */}
@@ -511,8 +559,22 @@ function PanelAporte({
         {/* CTA por atleta */}
         <div className="mt-5 space-y-2">
           {seleccion.map((a, i) => {
-            const hecho = pagados.has(a.id);
+            const nombre = a.full_name.split(" ")[0];
+            const hecho = confirmados.has(a.slug);
+            const abierto = !hecho && pagados.has(a.id);
             const cargando = abriendo === a.id;
+            // Ya pagado: no es un botón, para que nadie pague dos veces sin querer.
+            if (hecho) {
+              return (
+                <div
+                  key={a.id}
+                  className="flex w-full items-center justify-between rounded-md border border-emerald-400/60 bg-emerald-400/10 px-4 py-2.5 font-display text-[13px] font-700 uppercase tracking-wide text-emerald-300"
+                >
+                  <span>✓ Aporte a {nombre} hecho</span>
+                  <span>{formatMoney(parte)}</span>
+                </div>
+              );
+            }
             return (
               <button
                 key={a.id}
@@ -520,34 +582,42 @@ function PanelAporte({
                 onClick={() => pagarAtleta(a)}
                 disabled={cargando || monto < minimo}
                 className={`flex w-full items-center justify-between rounded-md px-4 py-2.5 font-display text-[13px] font-700 uppercase tracking-wide transition-transform disabled:cursor-not-allowed ${
-                  hecho
-                    ? "border border-emerald-400/60 bg-emerald-400/10 text-emerald-300 hover:-translate-y-0.5"
+                  abierto
+                    ? "border border-gold/60 bg-gold/10 text-gold hover:-translate-y-0.5"
                     : "bg-gold text-ink hover:-translate-y-0.5 disabled:opacity-40"
                 }`}
               >
                 <span>
-                  {hecho ? "✓ " : `${i + 1}/${n} · `}
-                  {hecho
-                    ? `Pago a ${a.full_name.split(" ")[0]} abierto`
-                    : `Aportar a ${a.full_name.split(" ")[0]}`}
+                  {`${i + 1}/${n} · `}
+                  {abierto ? `Pago a ${nombre} abierto` : `Aportar a ${nombre}`}
                 </span>
                 <span>
-                  {cargando
-                    ? "Abriendo…"
-                    : hecho
-                      ? "Reabrir ↗"
-                      : `${formatMoney(parte)} →`}
+                  {cargando ? "Abriendo…" : abierto ? "Reabrir ↗" : `${formatMoney(parte)} →`}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {pagados.size === n && (
-          <p className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-center text-[13px] text-emerald-200">
-            ¡Gracias por tu granito! 🙌 Confirmá cada pago en las pestañas de
-            Mercado Pago que se abrieron.
-          </p>
+        {error && <p className="mt-3 text-[12px] leading-relaxed text-red-300">{error}</p>}
+
+        {todosHechos && sesion ? (
+          <div className="mt-4 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-center text-[13px] text-emerald-200">
+            <p>¡Gracias por tu granito! 🙌 Completaste los {n} aportes.</p>
+            <a
+              href={diplomaUrl(sesion)}
+              className="mt-2 inline-block font-display text-[13px] font-700 uppercase tracking-wide text-gold underline"
+            >
+              Ver mi diploma →
+            </a>
+          </div>
+        ) : (
+          pagados.size > 0 && (
+            <p className="mt-4 rounded-lg border border-white/10 bg-white/[.04] px-4 py-3 text-center text-[12px] leading-relaxed text-white/65">
+              Terminá el pago en la pestaña de Mercado Pago. Al volver vas a ver
+              cuáles ya hiciste y podés seguir con el próximo desde ahí o desde acá.
+            </p>
+          )
         )}
       </div>
     </div>

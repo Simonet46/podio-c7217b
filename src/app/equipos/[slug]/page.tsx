@@ -259,7 +259,6 @@ export default async function TeamCampaignPage({
                   <ShareStoryButton
                     imageUrl={asset(`/equipos/${campaign.slug}/historia.jpg`)}
                     fileName={`granito-${campaign.slug}.jpg`}
-                    shareText={`${campaignShare(campaign).title} — ${SITE.url}/equipos/${campaign.slug}/?utm_source=instagram`}
                   />
                   <ShareLinks
                     url={`${SITE.url}/equipos/${campaign.slug}/`}

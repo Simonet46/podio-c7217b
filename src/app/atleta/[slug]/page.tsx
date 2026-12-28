@@ -355,7 +355,6 @@ export default async function AthletePage({
               <ShareStoryButton
                 imageUrl={asset(`/atleta/${athlete.slug}/historia.jpg`)}
                 fileName={`granito-${athlete.slug}.jpg`}
-                shareText={`${share.title} — ${SITE.url}/atleta/${athlete.slug}/?utm_source=instagram`}
               />
               <ShareLinks
                 url={`${SITE.url}/atleta/${athlete.slug}/`}
