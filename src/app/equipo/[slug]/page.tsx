@@ -11,7 +11,7 @@ import { SEED_TEAMS } from "@/lib/data/teams";
 import { getSport } from "@/config/sports";
 import { asset, SITE } from "@/config/site";
 import { teamShare } from "@/lib/share";
-import { formatMoney } from "@/lib/money";
+import { apoyosLabel } from "@/lib/supporters";
 
 export async function generateStaticParams() {
   const teams = await getTeams();
@@ -128,12 +128,12 @@ export default async function TeamPage({
                         {members.length === 1 ? "jugador en GRANITO" : "jugadores en GRANITO"}
                       </div>
                     </div>
-                    {team.raised_amount > 0 && (
+                    {(team.donor_count ?? 0) > 0 && (
                       <div>
                         <div className="font-display text-[38px] font-700 leading-none text-gold">
-                          {formatMoney(team.raised_amount)}
+                          {team.donor_count}
                         </div>
-                        <div className="mt-0.5 text-[13px] text-white/55">recaudado entre todos</div>
+                        <div className="mt-0.5 text-[13px] text-white/55">{apoyosLabel(team.donor_count ?? 0)} entre todos</div>
                       </div>
                     )}
                   </div>
@@ -286,13 +286,13 @@ export default async function TeamPage({
                         </p>
                       )}
                       <div className="flex items-center justify-between gap-2 px-3.5 py-3">
-                        {/* Misma señal de vida que el grid: con $0, nada de "$ 0" */}
-                        {m.raised_amount >= 1 ? (
+                        {/* Misma señal de vida que el grid: sin aportes, nada de "0 apoyos" */}
+                        {(m.donor_count ?? 0) > 0 ? (
                           <span className="text-[12px] text-white/55">
                             <strong className="font-display text-[14px] font-600 text-gold">
-                              {formatMoney(m.raised_amount)}
+                              {m.donor_count}
                             </strong>{" "}
-                            aportados
+                            {apoyosLabel(m.donor_count ?? 0)}
                           </span>
                         ) : (
                           <span className="min-w-0 truncate rounded-full border border-white/[.12] bg-white/[.05] px-2.5 py-1 text-[10px] font-600 uppercase tracking-[.06em] text-white/70">

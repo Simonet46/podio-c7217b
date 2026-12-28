@@ -3,11 +3,12 @@ import Image from "next/image";
 import type { Team } from "@/lib/data/types";
 import { getSport } from "@/config/sports";
 import { asset } from "@/config/site";
-import { formatMoney } from "@/lib/money";
+import { apoyosLabel } from "@/lib/supporters";
 import { Monogram } from "./Monogram";
 
 export function TeamCard({ team }: { team: Team }) {
   const sport = getSport(team.sport);
+  const apoyos = team.donor_count ?? 0;
   const color = team.color ?? sport?.color ?? "#1B7A4B";
 
   return (
@@ -66,10 +67,10 @@ export function TeamCard({ team }: { team: Team }) {
         </h3>
         <p className="mt-0.5 text-[12px] text-white/65">{team.discipline}</p>
 
-        {team.raised_amount > 0 && (
+        {apoyos > 0 && (
           <div className="mt-3 text-right font-display leading-tight">
-            <span className="text-[12px] font-700 text-gold">{formatMoney(team.raised_amount)}</span>{" "}
-            <span className="text-[12px] text-white/70">entre el plantel</span>
+            <span className="text-[12px] font-700 text-gold">{apoyos}</span>{" "}
+            <span className="text-[12px] text-white/70">{apoyosLabel(apoyos)} entre el plantel</span>
           </div>
         )}
 

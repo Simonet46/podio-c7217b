@@ -3,7 +3,7 @@ import Image from "next/image";
 import type { Athlete } from "@/lib/data/types";
 import { getSport } from "@/config/sports";
 import { asset } from "@/config/site";
-import { formatMoney } from "@/lib/money";
+import { apoyosLabel } from "@/lib/supporters";
 import { Monogram } from "./Monogram";
 import { conoceLabel } from "@/lib/gender";
 
@@ -128,21 +128,19 @@ export function AthleteCard({
   );
 }
 
-/** Mostrar "$ 0 aportados" es anunciar un boliche vacío: sin recaudación la
- *  card muestra otra señal de vida (pill del admin > próxima competencia >
- *  "Nuevo en GRANITO"). Pero apenas hay plata real, se muestra: si la
- *  selección dice "$47 entre todos", los jugadores tienen que dar cuenta
- *  de esos $47. */
-const MONTO_VISIBLE_DESDE = 1;
+/** Mostrar "0 apoyos" es anunciar un boliche vacío: sin aportes la card muestra
+ *  otra señal de vida (pill del admin > próxima competencia > "Nuevo en
+ *  GRANITO"). Desde el primero, cuenta apoyos; el monto no se publica. */
 
 function CardSignal({ athlete }: { athlete: Athlete }) {
-  if (athlete.raised_amount >= MONTO_VISIBLE_DESDE) {
+  const apoyos = athlete.donor_count ?? 0;
+  if (apoyos > 0) {
     return (
       <div className="text-[11px] text-white/60">
         <strong className="font-display text-[14px] text-gold">
-          {formatMoney(athlete.raised_amount)}
+          {apoyos}
         </strong>{" "}
-        aportados
+        {apoyosLabel(apoyos)}
       </div>
     );
   }
