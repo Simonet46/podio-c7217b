@@ -29,7 +29,7 @@ const FOUNDERS = [
     photo: "/founders/pablo-simonet-founder.jpeg",
     bio: [
       "El menor de los hermanos Simonet, también Gladiador. Se formó jugando junto a sus hermanos en la Selección y desarrolló su carrera profesional en España, con un paso por Francia.",
-      "Jugó tres Juegos Olímpicos (Río 2016, Tokio 2020 y París 2024) y seis Mundiales, y ganó dos oros en Juegos Panamericanos (Lima 2019 y Santiago 2023). Conoce de primera mano lo que cuesta sostener una carrera de alto rendimiento lejos de casa.",
+      "Jugó tres Juegos Olímpicos (Río 2016, Tokio 2020 y París 2024) y seis Mundiales (2013, Qatar 2015, 2017, 2019, 2021 y 2023), y ganó dos oros en Juegos Panamericanos (Lima 2019 y Santiago 2023). Conoce de primera mano lo que cuesta sostener una carrera de alto rendimiento lejos de casa.",
     ],
   },
   {
@@ -38,7 +38,7 @@ const FOUNDERS = [
     color: "#DF0024",
     photo: "/founders/pilu-founder.jpeg",
     bio: [
-      "Mediocampista de Las Leonas, la Selección Argentina de hockey. Jugó dos Juegos Olímpicos: Río 2016 y, ocho años después, París 2024, donde ganó la medalla de bronce.",
+      "Fue jugadora de Las Leonas, la Selección Argentina de hockey. Disputó dos Juegos Olímpicos: Río 2016 y, ocho años después, París 2024, donde ganó la medalla de bronce y se despidió de la Selección.",
       "Fue campeona de la Liga Mundial en 2015, con un gol en la final, y medalla de oro en los Juegos Panamericanos de Santiago 2023. Vivió todo el ciclo olímpico desde adentro: la preparación, los viajes y el esfuerzo que casi nunca se ve.",
     ],
   },
