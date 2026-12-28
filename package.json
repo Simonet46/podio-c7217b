@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/optimizar-fotos.mjs",
     "build": "next build",
     "build:admin": "next build && node scripts/build-admin.mjs",
     "start": "next start",

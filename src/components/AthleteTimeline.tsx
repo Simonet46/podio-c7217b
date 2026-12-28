@@ -1,5 +1,5 @@
 import type { AthleteUpdate } from "@/lib/data/athletes";
-import { asset } from "@/config/site";
+import { foto } from "@/lib/fotos";
 
 function fechaLarga(iso: string): string {
   const d = new Date(iso);
@@ -53,7 +53,7 @@ export function AthleteTimeline({
                 <div className="mt-3 overflow-hidden rounded-xl border border-white/[.08]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={asset(u.image_url)}
+                    {...foto(u.image_url, "(max-width: 1024px) 100vw, 640px")}
                     alt={u.title}
                     className="h-auto w-full object-cover"
                     loading="lazy"

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Athlete, Team } from "@/lib/data/types";
 import { SPORT_LIST } from "@/config/sports";
 import { getSport } from "@/config/sports";
-import { asset } from "@/config/site";
+import { foto } from "@/lib/fotos";
 import { breakdown, formatMoney } from "@/lib/money";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { recordAcceptance } from "@/lib/legal";
@@ -559,7 +559,7 @@ function AvatarMini({ athlete, size = 32 }: { athlete: Athlete; size?: number })
   return athlete.photo_url ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={asset(athlete.photo_url)}
+      {...foto(athlete.photo_url, `${size}px`)}
       alt=""
       width={size}
       height={size}

@@ -35,6 +35,7 @@ export function ShareStoryButton({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
+          loading="lazy"
           alt=""
           className="h-[104px] w-[59px] shrink-0 rounded-md border border-white/10 object-cover"
         />
