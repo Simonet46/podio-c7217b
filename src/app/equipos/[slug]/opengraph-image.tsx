@@ -1,3 +1,4 @@
+import { PCT_VISIBLE_DESDE } from "@/lib/money";
 import { apoyosLabel } from "@/lib/supporters";
 import { getTeamCampaigns, getTeamCampaignBySlug } from "@/lib/data/campaigns";
 import { sportColorForTeam } from "@/components/TeamCampaignCard";
@@ -34,7 +35,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
   // Solo mostramos el avance cuando suma. Con 0 —o con un arranque que
   // redondea a 0%— la card estaría anunciando que nadie apoyó todavía, justo
   // en el momento en que más necesita convencer.
-  const showProgress = goal > 0 && raised > 0 && (over || pct >= 5);
+  const showProgress = goal > 0 && raised > 0 && (over || pct >= PCT_VISIBLE_DESDE);
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   // Solo el porqué escrito por el equipo. El texto de respaldo de campaignShare
   // ("Están juntando para llegar a X") sirve para la bajada del preview, pero

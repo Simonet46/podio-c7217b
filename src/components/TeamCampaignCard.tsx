@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SPORT_LIST } from "@/config/sports";
 import { LiveCampaignBar } from "./LiveCampaignBar";
 import { foto } from "@/lib/fotos";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, PCT_VISIBLE_DESDE } from "@/lib/money";
 import { apoyosLabel } from "@/lib/supporters";
 import {
   campaignDaysLeft,
@@ -119,13 +119,15 @@ export function CampaignBar({
         />
       </div>
 
-      {/* % a la izquierda, apoyos a la derecha. Sin aportes todavía, nada de
+      {/* % a la izquierda (desde el 5%), apoyos a la derecha. Sin aportes todavía, nada de
           "0% · 0 apoyos": invitamos a ser el primero. */}
       {raised > 0 ? (
         <div className="mt-2 flex items-baseline justify-between">
-          <span className="font-display text-[14px] font-700 tabular-nums" style={{ color: accent }}>
-            {pctLabel(pct)}
-          </span>
+          {pct >= PCT_VISIBLE_DESDE && (
+            <span className="font-display text-[14px] font-700 tabular-nums" style={{ color: accent }}>
+              {pctLabel(pct)}
+            </span>
+          )}
           <span className="font-display text-[14px] font-700 tabular-nums" style={{ color: accent }}>
             {apoyos} {apoyosLabel(apoyos)}
           </span>
@@ -141,7 +143,7 @@ export function CampaignBar({
           ¡Objetivo superado!
         </div>
       )}
-      {previewAmount > 0 && !over && (
+      {previewPct >= PCT_VISIBLE_DESDE && !over && (
         <div className="mt-1.5 text-[12px]" style={{ color: "#6CB4E4" }}>
           Con tu aporte llegamos al <strong>{pctLabel(previewPct)}</strong>
           {previewPct >= 100 ? " · ¡se completa el objetivo!" : ""}

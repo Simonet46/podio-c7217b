@@ -26,3 +26,7 @@ export function progressPct(raised: number, goal: number): number {
   if (goal <= 0) return 0;
   return Math.min(100, Math.round((raised / goal) * 100));
 }
+
+/** Desde qué avance se muestra el porcentaje en público. Más abajo, un "0,01%"
+ *  anuncia que falta todo: mostramos solo los apoyos. */
+export const PCT_VISIBLE_DESDE = 5;
