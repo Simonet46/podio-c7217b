@@ -13,7 +13,7 @@ import { getSponsorForSlug } from "@/lib/data/sponsors";
 import { getAthleteBySlug, getAllAthletes, getTeamBySlug, getAthleteUpdates } from "@/lib/data/athletes";
 import { AthleteTimeline } from "@/components/AthleteTimeline";
 import { getSport } from "@/config/sports";
-import { formatMoney, progressPct } from "@/lib/money";
+import { formatMoney, PCT_VISIBLE_DESDE, progressPct } from "@/lib/money";
 import { apoyosLabel } from "@/lib/supporters";
 import { ProgressBar } from "@/components/ProgressBar";
 import { SITE, asset } from "@/config/site";
@@ -326,7 +326,8 @@ export default async function AthletePage({
                 <div className="mb-4 rounded-2xl border border-white/[.08] p-5" style={{ background: "#0d2238" }}>
                   <div className="mb-2 flex items-baseline justify-between">
                     <span className="font-display text-[15px] font-700 text-gold">
-                      {progressPct(athlete.raised_amount, athlete.goal_amount)}%
+                      {progressPct(athlete.raised_amount, athlete.goal_amount) >= PCT_VISIBLE_DESDE &&
+                        `${progressPct(athlete.raised_amount, athlete.goal_amount)}%`}
                     </span>
                     <span className="text-[13px] text-white/55">
                       meta {formatMoney(athlete.goal_amount)}
