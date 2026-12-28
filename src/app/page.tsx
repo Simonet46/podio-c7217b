@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AthleteGrid } from "@/components/AthleteGrid";
-import { CoverBand } from "@/components/CoverBand";
+import { InterviewsRail } from "@/components/InterviewsRail";
+import { INTERVIEWS } from "@/config/interviews";
 import { HomeHero, type HeroAthlete } from "@/components/HomeHero";
 import { getAthletes, getTeams } from "@/lib/data/athletes";
 import { getTeamCampaigns } from "@/lib/data/campaigns";
@@ -55,6 +56,15 @@ export default async function HomePage() {
   // así ninguno queda condenado al final de la fila.
   const featured: HeroAthlete[] = [...heroAthletes, ...heroTeams];
 
+  // Entrevistas del ciclo, del capítulo más nuevo al más viejo. El botón
+  // "Apoyá a …" solo aparece si el atleta tiene perfil publicado.
+  const interviews = [...INTERVIEWS]
+    .sort((a, b) => b.chapter - a.chapter)
+    .map((i) => ({
+      ...i,
+      href: athletes.some((a) => a.slug === i.athleteSlug) ? `/atleta/${i.athleteSlug}` : null,
+    }));
+
   return (
     <>
       <Header />
@@ -90,8 +100,8 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* ───────── Portada (camino solitario) ───────── */}
-        <CoverBand />
+        {/* ───────── Entrevistas Granito (tira de capítulos) ───────── */}
+        {interviews.length > 0 && <InterviewsRail items={interviews} />}
 
         {/* ───────── Grid de atletas ───────── */}
         <section id="atletas" className="bg-ink text-white">
