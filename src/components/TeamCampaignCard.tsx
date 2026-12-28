@@ -3,6 +3,7 @@ import { SPORT_LIST } from "@/config/sports";
 import { LiveCampaignBar } from "./LiveCampaignBar";
 import { asset } from "@/config/site";
 import { formatMoney } from "@/lib/money";
+import { apoyosLabel } from "@/lib/supporters";
 import {
   campaignDaysLeft,
   campaignEnded,
@@ -29,7 +30,7 @@ function daysLabel(campaign: TeamCampaign): string {
  * Barra de avance de campaña, estilo "medidor con manija":
  *  fila superior  → días restantes · objetivo
  *  barra          → relleno hasta el % con una manija circular en la posición
- *  fila inferior  → % · recaudado (debajo de la manija)
+ *  fila inferior  → % · cantidad de apoyos (el monto recaudado no se publica)
  * El total puede superar el objetivo (manija al 100% + "¡superado!").
  */
 /** Porcentaje SIN mentir: con decimales cuando es chico, en vez de
@@ -54,16 +55,23 @@ export function CampaignBar({
    *  barra y se dice a qué % llegaría. Solo en el widget de aporte. */
   previewAmount?: number;
 }) {
-  const { goal_amount: goal, raised_amount: raised } = campaign;
+  const { goal_amount: goal, raised_amount: raised, donor_count: apoyos } = campaign;
 
-  // Sin objetivo cargado: mostramos solo el recaudado.
+  // Sin objetivo cargado: mostramos solo los apoyos.
   if (goal <= 0) {
+    if (apoyos === 0) {
+      return (
+        <div className="text-[12px] text-white/55">
+          Sé la primera persona en aportar tu granito.
+        </div>
+      );
+    }
     return (
       <div>
         <span className={`font-display font-700 tabular-nums text-gold ${compact ? "text-[20px]" : "text-[26px]"}`}>
-          {formatMoney(raised)}
+          {apoyos}
         </span>
-        <span className="ml-1.5 text-[12px] text-white/45">recaudados</span>
+        <span className="ml-1.5 text-[12px] text-white/45">{apoyosLabel(apoyos)}</span>
       </div>
     );
   }
@@ -79,8 +87,6 @@ export function CampaignBar({
   const previewPct = previewAmount > 0 ? ((raised + previewAmount) / goal) * 100 : 0;
   const fill = over ? "linear-gradient(90deg,#C9A227,#6CB4E4)" : "#C9A227";
   const accent = over ? "#6CB4E4" : "#C9A227";
-  // La etiqueta del recaudado sigue a la manija, pero sin pegarse a los bordes.
-  const labelLeft = Math.min(Math.max(clamped, 14), 86);
 
   return (
     <div>
@@ -113,19 +119,15 @@ export function CampaignBar({
         />
       </div>
 
-      {/* % + recaudado bajo la manija. Sin aportes todavía, nada de "0% $0":
-          invitamos a ser el primero. Y con % chico, el monto se corre a la
-          derecha para no pisarse con el porcentaje. */}
+      {/* % a la izquierda, apoyos a la derecha. Sin aportes todavía, nada de
+          "0% · 0 apoyos": invitamos a ser el primero. */}
       {raised > 0 ? (
-        <div className="relative mt-2 h-[20px]">
-          <span className="absolute left-0 top-0 font-display text-[14px] font-700 tabular-nums" style={{ color: accent }}>
+        <div className="mt-2 flex items-baseline justify-between">
+          <span className="font-display text-[14px] font-700 tabular-nums" style={{ color: accent }}>
             {pctLabel(pct)}
           </span>
-          <span
-            className={`absolute top-0 font-display text-[14px] font-700 tabular-nums ${clamped < 22 ? "right-0" : "-translate-x-1/2"}`}
-            style={clamped < 22 ? { color: accent } : { left: `${labelLeft}%`, color: accent }}
-          >
-            {formatMoney(raised)}
+          <span className="font-display text-[14px] font-700 tabular-nums" style={{ color: accent }}>
+            {apoyos} {apoyosLabel(apoyos)}
           </span>
         </div>
       ) : (

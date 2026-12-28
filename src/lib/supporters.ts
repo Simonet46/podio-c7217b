@@ -32,6 +32,12 @@ export interface Supporter {
   tier: DiplomaTier;
 }
 
+/** "1 apoyo" / "8 apoyos". En público mostramos cuántos apoyos hubo, no cuánta
+ *  plata. Cuenta aportes acreditados, de personas y de empresas por igual. */
+export function apoyosLabel(n: number): string {
+  return n === 1 ? "apoyo" : "apoyos";
+}
+
 /** Personas que apoyan, derivado del monto recaudado (≈ aporte promedio $50). */
 export function supporterCount(raised: number): number {
   return Math.max(3, Math.round(raised / 50));

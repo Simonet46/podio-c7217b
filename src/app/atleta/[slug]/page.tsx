@@ -14,6 +14,7 @@ import { getAthleteBySlug, getAllAthletes, getTeamBySlug, getAthleteUpdates } fr
 import { AthleteTimeline } from "@/components/AthleteTimeline";
 import { getSport } from "@/config/sports";
 import { formatMoney, progressPct } from "@/lib/money";
+import { apoyosLabel } from "@/lib/supporters";
 import { ProgressBar } from "@/components/ProgressBar";
 import { SITE, asset } from "@/config/site";
 import { athleteShare } from "@/lib/share";
@@ -201,26 +202,26 @@ export default async function AthletePage({
                 )}
               </div>
 
-            {/* Stats: solo cuando hay recaudación real. Mostrar "$ 0" o
+            {/* Stats: solo cuando hay aportes reales. Mostrar "0 apoyos" o
                 hinchas inventados era anunciar la plaza vacía. */}
-            {athlete.raised_amount > 0 && (
+            {(athlete.donor_count ?? 0) > 0 && (
               <div className="hidden sm:flex gap-7 pb-3.5">
                 <div className="text-right">
                   <div className="font-display text-[32px] font-700 leading-none text-gold sm:text-[34px]">
-                    {formatMoney(athlete.raised_amount)}
+                    {athlete.donor_count}
                   </div>
-                  <div className="text-[12px] text-white/55">recaudados</div>
+                  <div className="text-[12px] text-white/55">{apoyosLabel(athlete.donor_count ?? 0)}</div>
                 </div>
               </div>
             )}
             </div>
 
             {/* Stats mobile */}
-            {athlete.raised_amount > 0 && (
+            {(athlete.donor_count ?? 0) > 0 && (
               <div className="mt-4 flex gap-6 sm:hidden">
                 <div>
-                  <div className="font-display text-2xl font-700 text-gold">{formatMoney(athlete.raised_amount)}</div>
-                  <div className="text-[12px] text-white/55">recaudados</div>
+                  <div className="font-display text-2xl font-700 text-gold">{athlete.donor_count}</div>
+                  <div className="text-[12px] text-white/55">{apoyosLabel(athlete.donor_count ?? 0)}</div>
                 </div>
               </div>
             )}
@@ -322,16 +323,18 @@ export default async function AthletePage({
                 <div className="mb-4 rounded-2xl border border-white/[.08] p-5" style={{ background: "#0d2238" }}>
                   <div className="mb-2 flex items-baseline justify-between">
                     <span className="font-display text-[15px] font-700 text-gold">
-                      {formatMoney(athlete.raised_amount)}
+                      {progressPct(athlete.raised_amount, athlete.goal_amount)}%
                     </span>
                     <span className="text-[13px] text-white/55">
                       meta {formatMoney(athlete.goal_amount)}
                     </span>
                   </div>
                   <ProgressBar raised={athlete.raised_amount} goal={athlete.goal_amount} />
-                  <p className="mt-2 text-[12px] text-white/50">
-                    {progressPct(athlete.raised_amount, athlete.goal_amount)}% de la meta
-                  </p>
+                  {(athlete.donor_count ?? 0) > 0 && (
+                    <p className="mt-2 text-[12px] text-white/50">
+                      {athlete.donor_count} {apoyosLabel(athlete.donor_count ?? 0)}
+                    </p>
+                  )}
                 </div>
               )}
 

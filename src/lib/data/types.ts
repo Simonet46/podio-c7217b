@@ -20,6 +20,8 @@ export interface Athlete {
   /** Opt-in: si es true, el perfil muestra una barra de meta de recaudación. */
   show_goal?: boolean;
   raised_amount: number;
+  /** Aportes acreditados. Es lo que se muestra en público, en vez del monto. */
+  donor_count?: number;
   photo_url: string | null;
   /** Foto secundaria (en acción) opcional, mostrada en el perfil. */
   photo_secondary_url?: string | null;
@@ -68,6 +70,8 @@ export interface Team {
   bio: string;
   goal_amount: number;
   raised_amount: number;
+  /** Aportes acreditados. Es lo que se muestra en público, en vez del monto. */
+  donor_count?: number;
   photo_url: string | null;
   /** Foto "en acción" del hero de la página de la selección (opcional). */
   photo_secondary_url?: string | null;

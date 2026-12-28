@@ -48,16 +48,19 @@ const ONLY_VERIFIED = true;
  * mientras alguien la mantenga a mano. La verdad son las donaciones
  * acreditadas, agregadas en la vista `public_athlete_raised`.
  */
-async function netRaisedByAthlete(
+async function totalsByAthlete(
   supabase: NonNullable<Awaited<ReturnType<typeof getSupabase>>>,
-): Promise<Map<string, number>> {
-  const totals = new Map<string, number>();
+): Promise<Map<string, { net: number; donors: number }>> {
+  const totals = new Map<string, { net: number; donors: number }>();
   const { data, error } = await supabase
     .from("public_athlete_raised")
-    .select("athlete_id,raised_net");
+    .select("athlete_id,raised_net,donor_count");
   if (error || !data) return totals;
-  for (const row of data as { athlete_id: string; raised_net: number | string }[]) {
-    totals.set(row.athlete_id, Number(row.raised_net) || 0);
+  for (const row of data as { athlete_id: string; raised_net: number | string; donor_count: number | string }[]) {
+    totals.set(row.athlete_id, {
+      net: Number(row.raised_net) || 0,
+      donors: Number(row.donor_count) || 0,
+    });
   }
   return totals;
 }
@@ -74,12 +77,13 @@ async function allAthletesRaw(): Promise<Athlete[]> {
         .select("*")
         .order("created_at", { ascending: true });
       if (!error && data) {
-        const net = await netRaisedByAthlete(supabase);
+        const totals = await totalsByAthlete(supabase);
         // Sin donaciones acreditadas, 0. Nunca caemos a raised_amount: si la
         // vista fallara, mostrar un número viejo sería peor que mostrar cero.
         return (data as Athlete[]).map((a) => ({
           ...a,
-          raised_amount: net.get(a.id) ?? 0,
+          raised_amount: totals.get(a.id)?.net ?? 0,
+          donor_count: totals.get(a.id)?.donors ?? 0,
         }));
       }
     }
@@ -123,12 +127,13 @@ function teamMembers(team: Team, all: Athlete[]): Athlete[] {
   return [];
 }
 
-/** Recalcula el recaudado del equipo como la suma real de sus jugadores. */
+/** Recalcula recaudado y apoyos del equipo como la suma real de sus jugadores. */
 function withTeamTotals(team: Team, all: Athlete[]): Team {
   const members = teamMembers(team, all);
   return {
     ...team,
     raised_amount: members.reduce((s, m) => s + m.raised_amount, 0),
+    donor_count: members.reduce((s, m) => s + (m.donor_count ?? 0), 0),
   };
 }
 

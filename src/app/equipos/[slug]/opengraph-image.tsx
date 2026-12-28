@@ -1,3 +1,4 @@
+import { apoyosLabel } from "@/lib/supporters";
 import { getTeamCampaigns, getTeamCampaignBySlug } from "@/lib/data/campaigns";
 import { sportColorForTeam } from "@/components/TeamCampaignCard";
 import { ogPhoto } from "@/lib/og/photo";
@@ -21,19 +22,16 @@ export async function generateStaticParams() {
   return params.length ? params : [{ slug: "__none__" }];
 }
 
-function money(n: number): string {
-  return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n);
-}
-
 export default async function Image({ params }: { params: { slug: string } }) {
   const c = await getTeamCampaignBySlug(params.slug);
   const name = c?.team_name ?? "GRANITO";
   const color = c ? sportColorForTeam(c.sport) : "#6CB4E4";
   const goal = c?.goal_amount ?? 0;
   const raised = c?.raised_amount ?? 0;
+  const apoyos = c?.donor_count ?? 0;
   const pct = goal > 0 ? Math.min(Math.round((raised / goal) * 100), 100) : 0;
   const over = goal > 0 && raised > goal;
-  // Solo mostramos el recaudado cuando suma. Con $0 —o con un arranque que
+  // Solo mostramos el avance cuando suma. Con 0 —o con un arranque que
   // redondea a 0%— la card estaría anunciando que nadie apoyó todavía, justo
   // en el momento en que más necesita convencer.
   const showProgress = goal > 0 && raised > 0 && (over || pct >= 5);
@@ -128,7 +126,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
             </div>
             {showProgress ? (
               <div style={{ display: "flex", alignItems: "center" }}>
-                <div style={{ display: "flex", color: GOLD, fontSize: 30, fontWeight: 800 }}>{money(raised)}</div>
+                <div style={{ display: "flex", color: GOLD, fontSize: 30, fontWeight: 800 }}>{`${apoyos} ${apoyosLabel(apoyos)}`}</div>
                 <div style={{ display: "flex", color: "rgba(255,255,255,0.55)", fontSize: 23, marginLeft: 14 }}>
                   {over ? "· ¡objetivo superado!" : `· ${pct}% del objetivo`}
                 </div>

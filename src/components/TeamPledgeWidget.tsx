@@ -109,12 +109,6 @@ export function TeamPledgeWidget({ campaign }: { campaign: TeamCampaign }) {
       style={{ background: "#0d2238", border: "1px solid rgba(255,255,255,.1)", boxShadow: "0 18px 50px rgba(0,0,0,.4)" }}
     >
       <CampaignBar campaign={{ ...campaign, ...live }} previewAmount={ended ? 0 : finalAmount} />
-      {/* La barra ya invita a ser el primero cuando no hay aportes: acá solo el conteo. */}
-      {live.donor_count > 0 && (
-        <p className="mt-2 text-[12px] text-white/40">
-          {live.donor_count} {live.donor_count === 1 ? "persona ya aportó" : "personas ya aportaron"} su granito.
-        </p>
-      )}
 
       <div className="my-5 border-t border-white/[.08]" />
 
